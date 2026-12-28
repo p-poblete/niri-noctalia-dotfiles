@@ -1,0 +1,2 @@
+/* Generado por Noctalia: material de menús, grafito con un toque del fondo en oscuro y gris claro en claro. */
+@define-color rg_material {{colors.surface_container.default.hex | desaturate: 50}};

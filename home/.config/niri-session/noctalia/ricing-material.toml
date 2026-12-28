@@ -1,0 +1,10 @@
+[theme.templates.user.ricing_material_gtk3]
+enabled = true
+input_path = "__HOME__/.config/niri-session/noctalia/templates/ricing-material.css"
+output_path = "__HOME__/.config/niri-session/gtk-3.0/ricing-material.css"
+
+[theme.templates.user.ricing_material_gtk4]
+enabled = true
+input_path = "__HOME__/.config/niri-session/noctalia/templates/ricing-material.css"
+output_path = "__HOME__/.config/niri-session/gtk-4.0/ricing-material.css"
+

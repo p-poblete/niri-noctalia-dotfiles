@@ -46,7 +46,7 @@ input {
     touchpad {
         // off
         tap
-        dwt
+        // dwt: permitir touchpad y teclado simultáneos al jugar.
         // dwtp
         // drag false
         // drag-lock
@@ -319,10 +319,9 @@ layout {
 //spawn-at-startup "waybar"
 //spawn-at-startup "swww-daemon"
 //spawn-at-startup "sh" "-c" "swww img ~/Imágenes/4.png"
-spawn-at-startup "__HOME__/.local/bin/noctalia"
+spawn-at-startup "systemctl" "--user" "start" "noctalia.service"
 spawn-at-startup "xwayland" "-lazy"
 spawn-at-startup "kdeconnect-indicator"
-// Activador de OpenJarvis por dos palmadas.
 spawn-at-startup "__HOME__/.local/bin/niri-session-environment" "start"
 //spawn-at-startup "/opt/urserver/urserver" "--daemon"
 
@@ -356,7 +355,7 @@ prefer-no-csd
 // You can change the path where screenshots are saved.
 // A ~ at the front will be expanded to the home directory.
 // The path is formatted with strftime(3) to give you the screenshot date and time.
-screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+screenshot-path "~/Imágenes/Capturas/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 // You can also set this to null to disable saving screenshots to disk.
 // screenshot-path null
@@ -364,31 +363,6 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 // Animation settings.
 // The wiki explains how to configure individual animations:
 // https://niri-wm.github.io/niri/Configuration:-Animations
-animations {
-    // Uncomment to turn off all animations.
-    // off
-
-    workspace-switch {
-        spring stiffness=1000 damping-ratio=0.85 epsilon=0.0001
-    }
-    window-open {
-        duration-ms 150
-        curve "ease-out-expo"
-        //curve "cubic-bezier" 0.05 0.7 0.1 1
-    }
-    horizontal-view-movement {
-        spring damping-ratio=0.85 stiffness=800 epsilon=0.0001
-    }
-    window-movement {
-        spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
-    }
-    overview-open-close {
-        spring stiffness=500 damping-ratio=0.80 epsilon=0.0001
-    }
-
-    // Slow down all animations by this factor. Values below 1 speed them up instead.
-    // slowdown 3.0
-}
 
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
@@ -458,6 +432,7 @@ binds {
     Mod+T hotkey-overlay-title="Open a Terminal: alacritty" { spawn "__HOME__/.local/bin/alacritty"; }
     //Mod+D hotkey-overlay-title="Run an Application: fuzzel" { spawn "sh" "-c" "cat __HOME__/.config/niri-session/fuzzel/fuzzel-base.ini > __HOME__/.config/niri-session/fuzzel/fuzzel-combinado.ini && echo '[colors]' >> __HOME__/.config/niri-session/fuzzel/fuzzel-combinado.ini && grep -E '^(background|text|match|selection|selection-text|selection-match|border)=' __HOME__/.config/niri-session/fuzzel/themes/noctalia >> __HOME__/.config/niri-session/fuzzel/fuzzel-combinado.ini && fuzzel --config=__HOME__/.config/niri-session/fuzzel/fuzzel-combinado.ini" ; }
     Mod+D hotkey-overlay-title="Buscar aplicaciones: Fuzzel" { spawn "__HOME__/.local/bin/ricing-fuzzel"; }
+    Mod+P hotkey-overlay-title="Cambiar perfil de escritorio" { spawn "__HOME__/.local/bin/ricing-profiles"; }
     Mod+Ctrl+O hotkey-overlay-title="Obsidian" { spawn "flatpak" "run" "md.obsidian.Obsidian"; }
     Super+Alt+L hotkey-overlay-title="Bloquear pantalla: Noctalia" { spawn "__HOME__/.local/bin/noctalia" "msg" "session" "lock"; }
 
@@ -734,3 +709,11 @@ include "ricing-windows.kdl"
 include "ricing-shadow.kdl"
 
 include "ricing-fuzzel.kdl"
+
+include "ricing-radial.kdl"
+
+// Anotaciones sobre el escritorio.
+include optional=true "wayscriber.kdl"
+
+// Prioridad final: los presets elegidos prevalecen sobre las animaciones del perfil.
+include "nirimation.kdl"

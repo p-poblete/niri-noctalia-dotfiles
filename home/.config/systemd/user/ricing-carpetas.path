@@ -1,0 +1,11 @@
+[Unit]
+Description=Vigila la paleta de Noctalia para teñir las carpetas
+PartOf=niri.service
+After=niri.service
+
+[Path]
+PathChanged=%h/.config/niri-session/gtk-3.0/noctalia.css
+PathChanged=%h/.config/niri-session/gtk-3.0/settings.ini
+
+[Install]
+WantedBy=niri.service

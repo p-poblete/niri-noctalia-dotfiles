@@ -1,0 +1,93 @@
+diff -u -x translations phone-connect/panel.luau phone-connect/panel.luau
+--- phone-connect/panel.luau	2026-12-14 00:30:20.618644385 -0500
++++ phone-connect/panel.luau	2026-12-14 00:35:50.475586831 -0500
+@@ -318,7 +318,7 @@
+ 	end
+ 	-- Wrap buttons in a scroll so a tall action stack cannot force the middle
+ 	-- row past the panel height and push the switcher out of view (#294).
+-	return ui.column({ width = 110 }, {
++	return ui.column({ width = 156 }, {
+ 		ui.scroll({ flexGrow = 1, gap = 8, padding = 8, align = "stretch" }, btns),
+ 	})
+ end
+diff -u -x translations phone-connect/plugin.toml phone-connect/plugin.toml
+--- phone-connect/plugin.toml	2026-12-14 00:30:20.618712737 -0500
++++ phone-connect/plugin.toml	2026-12-14 00:31:02.918729228 -0500
+@@ -80,6 +80,7 @@
+ default = "en"
+ options = [
+   { value = "en", label_key = "settings.language.en" },
++  { value = "es", label_key = "settings.language.es" },
+   { value = "zh-Hans", label_key = "settings.language.zh-hans" },
+ ]
+ 
+diff -u -x translations phone-connect/service.luau phone-connect/service.luau
+--- phone-connect/service.luau	2026-12-14 00:30:20.619266330 -0500
++++ phone-connect/service.luau	2026-12-14 00:49:57.889931717 -0500
+@@ -620,7 +620,7 @@
+ 		end
+ 		noctalia.removeFile(pendingPick.path)
+ 		pendingPick = nil
+-	elseif os.time() - pendingPick.started > 120 then
++	elseif os.time() - pendingPick.started > 3600 then
+ 		-- give up: user cancelled or the picker never wrote anything
+ 		noctalia.removeFile(pendingPick.path)
+ 		pendingPick = nil
+@@ -728,7 +728,10 @@
+ 			noctalia.notifyError(t("error.pick_in_progress"))
+ 		else
+ 			local picker
+-			if noctalia.commandExists("kdialog") then
++			if noctalia.commandExists("ricing-elegir-archivo") then
++				-- El selector de la sesión, el mismo que usa el navegador.
++				picker = "ricing-elegir-archivo" .. (op == "pick_image" and " --imagenes" or "")
++			elseif noctalia.commandExists("kdialog") then
+ 				picker = "kdialog --getopenfilename ~ ''"
+ 			elseif noctalia.commandExists("zenity") then
+ 				picker = "zenity --file-selection"
+@@ -745,7 +748,9 @@
+ 			}
+ 			-- write nothing yet; pollPendingPick keys off a non-empty file
+ 			noctalia.removeFile(tmp)
+-			noctalia.runAsync(picker .. " > " .. shellQuote(tmp) .. " 2>/dev/null &")
++			-- Al cancelar se escribe una línea vacía, para que pollPendingPick libere la espera.
++			noctalia.runAsync("(" .. picker .. " || echo) > " .. shellQuote(tmp) .. " 2>/dev/null &")
++			noctalia.setUpdateInterval(1000)
+ 		end
+ 	elseif op == "pair" then
+ 		mutating(function(cb) gdbusDeviceMethod(dev, "requestPairing", cb) end)
+Subdirectorios comunes: phone-connect/tests y phone-connect/tests
+--- phone-connect-widget.luau
++++ phone-connect/widget.luau
+@@ -61,6 +61,8 @@
+ 	local showDeviceName = noctalia.getConfig("show_device_name") == true
+ 	local batteryDisplay = noctalia.getConfig("battery_display") or "icon_and_percent"
+ 
++	-- En vertical no caben los textos de estado: basta el icono atenuado.
++	local vertical = barWidget.isVertical()
+ 	local children
+ 	if not backend.available then
+ 		-- no backend: dim phone-off glyph + localized status
+@@ -108,7 +110,7 @@
+ 			end
+ 			if batteryDisplay == "icon_and_percent" or batteryDisplay == "percent" then
+ 				table.insert(kids, ui.label({
+-					text = tostring(charge) .. "%", fontSize = 14, color = batColor,
++					text = tostring(charge) .. (vertical and "" or "%"), fontSize = vertical and 12 or 14, color = batColor,
+ 				}))
+ 			end
+ 		elseif not reachable and d.isPaired then
+@@ -118,9 +120,11 @@
+ 		end
+ 		children = kids
+ 	end
++	if vertical and not (d and d.isPaired and d.isReachable and backend.available) then
++		children = { children[1] }
++	end
+ 
+-	local container = barWidget.isVertical() and ui.column or ui.row
+-	barWidget.render(container({ gap = 5, align = "center" }, children))
++	barWidget.render((vertical and ui.column or ui.row)({ gap = 5, align = "center" }, children))
+ end
+ 
+ function update()

@@ -1,0 +1,318 @@
+--- a/palette-creator/panel.luau
++++ b/palette-creator/panel.luau
+@@ -44,22 +44,22 @@
+ -- ── Color roles (same 16 MD3 roles v4 used, same order) ───────────────────
+ -- `key` is the format 2 palette key and color role; `legacy` the format 1 key.
+ local ROLES = {
+-  { key = "primary", legacy = "mPrimary" },
+-  { key = "on_primary", legacy = "mOnPrimary" },
+-  { key = "secondary", legacy = "mSecondary" },
+-  { key = "on_secondary", legacy = "mOnSecondary" },
+-  { key = "tertiary", legacy = "mTertiary" },
+-  { key = "on_tertiary", legacy = "mOnTertiary" },
+-  { key = "error", legacy = "mError" },
+-  { key = "on_error", legacy = "mOnError" },
+-  { key = "surface", legacy = "mSurface" },
+-  { key = "on_surface", legacy = "mOnSurface" },
+-  { key = "surface_container", legacy = "mSurfaceVariant" },
+-  { key = "on_surface_variant", legacy = "mOnSurfaceVariant" },
+-  { key = "outline_variant", legacy = "mOutline" },
+-  { key = "shadow", legacy = "mShadow" },
+-  { key = "hover", legacy = "mHover" },
+-  { key = "on_hover", legacy = "mOnHover" },
++  { key = "primary", label = "Primario", legacy = "mPrimary" },
++  { key = "on_primary", label = "Sobre primario", legacy = "mOnPrimary" },
++  { key = "secondary", label = "Secundario", legacy = "mSecondary" },
++  { key = "on_secondary", label = "Sobre secundario", legacy = "mOnSecondary" },
++  { key = "tertiary", label = "Terciario", legacy = "mTertiary" },
++  { key = "on_tertiary", label = "Sobre terciario", legacy = "mOnTertiary" },
++  { key = "error", label = "Error", legacy = "mError" },
++  { key = "on_error", label = "Sobre error", legacy = "mOnError" },
++  { key = "surface", label = "Superficie", legacy = "mSurface" },
++  { key = "on_surface", label = "Sobre superficie", legacy = "mOnSurface" },
++  { key = "surface_container", label = "Variante de superficie", legacy = "mSurfaceVariant" },
++  { key = "on_surface_variant", label = "Sobre variante de superficie", legacy = "mOnSurfaceVariant" },
++  { key = "outline_variant", label = "Contorno", legacy = "mOutline" },
++  { key = "shadow", label = "Sombra", legacy = "mShadow" },
++  { key = "hover", label = "Al pasar el ratón", legacy = "mHover" },
++  { key = "on_hover", label = "Sobre «al pasar el ratón»", legacy = "mOnHover" },
+ }
+ 
+ -- Neutral fallback seed, used only when we can't read your actual active
+@@ -495,7 +495,7 @@
+     return
+   end
+   scheme = deepCopy(baseline.colors)
+-  statusText = "Reverted unsaved changes."
++  statusText = "Cambios sin guardar descartados."
+   if previewActive then
+     applyPreview()
+   end
+@@ -526,12 +526,12 @@
+ local function loadPaletteByName(name)
+   local raw = noctalia.readFile(palettesDir() .. "/" .. name .. ".json")
+   if not raw then
+-    statusText = "Couldn't read \"" .. name .. "\"."
++    statusText = "No se pudo leer «" .. name .. "»."
+     return
+   end
+   local decoded = noctalia.json.decode(raw)
+   if type(decoded) ~= "table" or type(decoded.dark) ~= "table" then
+-    statusText = "\"" .. name .. "\" isn't a valid palette file."
++    statusText = "«" .. name .. "» no es un archivo de paleta válido."
+     return
+   end
+   scheme = sanitizeScheme(decoded.dark)
+@@ -539,7 +539,7 @@
+   baseline = { colors = deepCopy(scheme) }
+   clearWip()
+   saveWip()
+-  statusText = "Loaded \"" .. name .. "\"."
++  statusText = "Paleta «" .. name .. "» cargada."
+   if previewActive then
+     applyPreview()
+   end
+@@ -604,8 +604,12 @@
+   if not role then
+     return
+   end
++  local roleLabel = role
++  for _, r in ipairs(ROLES) do
++    if r.key == role then roleLabel = r.label end
++  end
+   if not noctalia.commandExists("hyprpicker") then
+-    noctalia.notifyError("Palette Creator", "hyprpicker isn't installed — can't pick from screen.")
++    noctalia.notifyError("Creador de paletas", "hyprpicker no está instalado: no se puede tomar un color de la pantalla.")
+     setResumePending()
+     noctalia.togglePanel("decksters-lab/palette-creator:creator")
+     return
+@@ -626,13 +630,13 @@
+         if previewActive then
+           applyPreview()
+         end
+-        noctalia.notify("Palette Creator", "Picked #" .. hex .. " → " .. role .. " (also copied to clipboard)")
++        noctalia.notify("Creador de paletas", "Color tomado: #" .. hex .. " → " .. roleLabel .. " (copiado también al portapapeles)")
+       else
+-        statusText = "Couldn't read a color from hyprpicker's output."
+-        noctalia.notifyError("Palette Creator", "Pick didn't return a readable color — check the clipboard, hyprpicker's -a should have copied it anyway.")
++        statusText = "No se pudo leer el color que devolvió hyprpicker."
++        noctalia.notifyError("Creador de paletas", "No se obtuvo un color legible. Mira el portapapeles: hyprpicker debería haberlo copiado.")
+       end
+     else
+-      statusText = "Screen pick cancelled."
++      statusText = "Selección en pantalla cancelada."
+     end
+     setResumePending()
+     noctalia.togglePanel("decksters-lab/palette-creator:creator")
+@@ -644,7 +648,7 @@
+ local function saveScheme()
+   local name = sanitizeName(schemeName)
+   if name == "" or not scheme then
+-    statusText = "Enter a name before saving."
++    statusText = "Escribe un nombre antes de guardar."
+     render()
+     return
+   end
+@@ -654,32 +658,32 @@
+ 
+   local encoded, err = noctalia.json.encode({ version = PALETTE_FORMAT_VERSION, dark = payload, light = payload }, true)
+   if not encoded then
+-    noctalia.notifyError("Palette Creator", err or "Failed to encode palette JSON")
++    noctalia.notifyError("Creador de paletas", err or "No se pudo generar el JSON de la paleta")
+     return
+   end
+ 
+   local dir = palettesDir()
+   local okDir = noctalia.mkdirAll(dir)
+   if not okDir then
+-    noctalia.notifyError("Palette Creator", "Could not create " .. dir)
++    noctalia.notifyError("Creador de paletas", "No se pudo crear " .. dir)
+     return
+   end
+ 
+   local path = dir .. "/" .. name .. ".json"
+   local ok, werr = noctalia.writeFile(path, encoded)
+   if not ok then
+-    noctalia.notifyError("Palette Creator", werr or ("Failed to write " .. path))
++    noctalia.notifyError("Creador de paletas", werr or ("No se pudo escribir " .. path))
+     return
+   end
+ 
+   -- One-click apply, same as v4: saving switches the active palette to it.
+   -- Argv form so the name can't be reinterpreted by a shell.
+   noctalia.runAsync({ "noctalia", "msg", "color-scheme-set", "custom", name })
+-  noctalia.notify("Palette Creator", "Saved and applied \"" .. name .. "\"")
++  noctalia.notify("Creador de paletas", "Paleta «" .. name .. "» guardada y aplicada")
+ 
+   previewActive = false
+   baseline = { colors = deepCopy(scheme) }
+-  statusText = "Saved \"" .. name .. "\". Reset now reverts to this."
++  statusText = "Paleta «" .. name .. "» guardada. Restablecer vuelve a este punto."
+   saveWip()
+   render()
+ end
+@@ -693,11 +697,11 @@
+   local displayColor = scheme and scheme[role.key] or "#000000"
+   return ui.row({ gap = 12, align = "center" }, {
+     ui.box({ width = 26, height = 26, radius = 6, fill = displayColor, border = "outline_variant", borderWidth = 1 }),
+-    ui.label({ text = role.key, color = "on_surface", flexGrow = 1 }),
+-    ui.label({ text = displayColor, color = "on_surface_variant", fontSize = 12 }),
++    ui.label({ text = role.label, color = "on_surface", flexGrow = 1 }),
++    ui.label({ text = displayColor, color = "on_surface_variant", fontSize = 13 }),
+     ui.button({
+       key = "edit-" .. role.key,
+-      text = "Edit",
++      text = "Editar",
+       onClick = function()
+         local initial = scheme[role.key]
+         local accepted = noctalia.openColorPicker(initial, function(newColor)
+@@ -711,7 +715,7 @@
+           render()
+         end)
+         if not accepted then
+-          statusText = "A color picker is already open."
++          statusText = "Ya hay un selector de color abierto."
+           render()
+         end
+       end,
+@@ -719,7 +723,7 @@
+     ui.button({
+       key = "pick-" .. role.key,
+       glyph = "color-picker",
+-      tooltip = "Pick from screen (hyprpicker)",
++      tooltip = "Tomar de la pantalla (hyprpicker)",
+       onClick = function()
+         pendingPickRole = role.key
+         panel.close()
+@@ -738,31 +742,33 @@
+   panel.render(ui.column({ flexGrow = 1, gap = 16 }, {
+     -- Header
+     ui.row({ align = "center", justify = "space_between", gap = 8 }, {
+-      ui.label({ text = "Palette Creator", fontSize = 16, fontWeight = "bold", color = "on_surface", flexGrow = 1 }),
++      ui.label({ text = "Creador de paletas", fontSize = 16, fontWeight = "bold", color = "on_surface", flexGrow = 1 }),
+       ui.button({ glyph = "close", onClick = function() panel.close() end }),
+     }),
+ 
+     -- Name + actions
+     ui.row({ gap = 8, align = "center" }, {
+       ui.input({
+-        key = "name", placeholder = "Palette name (e.g. MyScheme)", value = schemeName,
++        key = "name", placeholder = "Nombre de la paleta (p. ej. MiPaleta)", value = schemeName,
+         flexGrow = 1,
+         onChange = function(value)
+           schemeName = value
+           saveWip()
+         end,
+       }),
++    }),
++    ui.row({ gap = 8, align = "center" }, {
+       ui.button({
+-        text = previewActive and "Stop preview" or "Preview",
++        text = previewActive and "Detener" or "Probar",
+         glyph = previewActive and "eye-off" or "eye",
+         onClick = function()
+           if previewActive then stopPreview() else startPreview() end
+           render()
+         end,
+       }),
+-      ui.button({ text = "Reset", onClick = function() revertChanges() end }),
++      ui.button({ text = "Restablecer", onClick = function() revertChanges() end }),
+       ui.button({
+-        text = "Load",
++        text = "Cargar",
+         glyph = "folder-open",
+         onClick = function()
+           refreshLoadOptions()
+@@ -770,16 +776,16 @@
+           render()
+         end,
+       }),
+-      ui.button({ text = "New", onClick = function() seedEditor() end }),
+-      ui.button({ text = "Save", glyph = "device-floppy", onClick = function() saveScheme() end }),
++      ui.button({ text = "Nueva", onClick = function() seedEditor() end }),
++      ui.button({ text = "Guardar", glyph = "device-floppy", onClick = function() saveScheme() end }),
+     }),
+ 
+     -- Role list, or the Load picker when it's open
+     (showLoadPicker and ui.column({ flexGrow = 1, gap = 12 }, {
+       ui.row({ align = "center", justify = "space_between" }, {
+-        ui.label({ text = "Saved Palettes", fontWeight = "bold", color = "on_surface" }),
++        ui.label({ text = "Paletas guardadas", fontWeight = "bold", color = "on_surface" }),
+         ui.button({
+-          text = "Close",
++          text = "Cerrar",
+           onClick = function()
+             showLoadPicker = false
+             render()
+@@ -794,9 +800,9 @@
+             -- explicit Confirm/Cancel pair so an accidental misclick on the
+             -- original trash icon can never destroy a saved palette outright.
+             table.insert(rows, ui.row({ align = "center", justify = "space_between", gap = 8 }, {
+-              ui.label({ text = "Delete \"" .. name .. "\"?", fontSize = 13, color = "on_surface", flexGrow = 1 }),
++              ui.label({ text = "¿Eliminar «" .. name .. "»?", fontSize = 14, color = "on_surface", flexGrow = 1 }),
+               ui.button({
+-                text = "Confirm",
++                text = "Eliminar",
+                 glyph = "trash-2",
+                 onClick = function()
+                   local file = palettesDir() .. "/" .. name .. ".json"
+@@ -807,7 +813,7 @@
+                 end,
+               }),
+               ui.button({
+-                text = "Cancel",
++                text = "Cancelar",
+                 onClick = function()
+                   confirmDeleteName = nil
+                   render()
+@@ -816,9 +822,9 @@
+             }))
+           else
+             table.insert(rows, ui.row({ align = "center", justify = "space_between", gap = 8 }, {
+-              ui.label({ text = name, fontSize = 13, color = "on_surface", flexGrow = 1 }),
++              ui.label({ text = name, fontSize = 14, color = "on_surface", flexGrow = 1 }),
+               ui.button({
+-                text = "Load",
++                text = "Cargar",
+                 glyph = "folder-open",
+                 onClick = function()
+                   loadPaletteByName(name)
+@@ -838,13 +844,13 @@
+         end
+         return rows
+       end)()) or ui.label({
+-        text = "No saved palettes found in ~/.config/noctalia/palettes.",
+-        color = "on_surface_variant", fontSize = 12,
++        text = "No hay paletas guardadas en ~/.config/noctalia/palettes.",
++        color = "on_surface_variant", fontSize = 13,
+       })),
+     }) or ui.scroll({ flexGrow = 1, gap = 8 }, roleRows)),
+ 
+     -- Status line
+-    ui.label({ text = statusText, color = "on_surface_variant", fontSize = 12 }),
++    ui.label({ text = statusText, color = "on_surface_variant", fontSize = 13 }),
+   }))
+ end
+ 
+--- a/palette-creator/widget.luau
++++ b/palette-creator/widget.luau
+@@ -3,7 +3,7 @@
+ 
+ local function render()
+   barWidget.setGlyph("palette")
+-  barWidget.setTooltip("Palette Creator")
++  barWidget.setTooltip("Creador de paletas")
+ end
+ 
+ function onClick()
+--- a/palette-creator/shortcut.luau
++++ b/palette-creator/shortcut.luau
+@@ -1,7 +1,7 @@
+ --!nonstrict
+ -- Control-center quick tile: same toggle as the bar widget.
+ 
+-shortcut.setLabel("Palette Creator")
++shortcut.setLabel("Creador de paletas")
+ shortcut.setIcon("palette")
+ 
+ function onClick()

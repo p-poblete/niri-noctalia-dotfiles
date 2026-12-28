@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.nemo.Preview
+Exec=__HOME__/.local/bin/ricing-vista-previa

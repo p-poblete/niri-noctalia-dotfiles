@@ -1,7 +1,10 @@
-// Prueba acordada: cristal discreto, espacio equilibrado y movimiento controlado.
-// Sin borde; la sombra sigue la paleta mediante ricing-shadow.kdl.
+// macOS Tahoe: esquinas amplias, sin borde ni anillo de foco, cursor estilo Mac.
 layout {
-    gaps 12
+    gaps 10
+    // Ventanas centradas al estilo Mac en lugar de pegadas al borde izquierdo.
+    center-focused-column "on-overflow"
+    always-center-single-column
+    default-column-width { proportion 0.62; }
 
     focus-ring {
         off
@@ -11,26 +14,31 @@ layout {
 
 }
 
+cursor {
+    xcursor-theme "phinger-cursors-light"
+    xcursor-size 24
+}
+
 window-rule {
-    geometry-corner-radius 14
+    geometry-corner-radius 20
     clip-to-geometry true
     draw-border-with-background false
 }
 
 animations {
     window-open {
-        duration-ms 240
-        curve "ease-out-cubic"
+        duration-ms 260
+        curve "ease-out-expo"
     }
     window-close {
         duration-ms 180
-        curve "ease-out-cubic"
+        curve "ease-out-quad"
     }
     workspace-switch {
-        spring stiffness=1000 damping-ratio=0.85 epsilon=0.0001
+        spring stiffness=900 damping-ratio=0.9 epsilon=0.0001
     }
     horizontal-view-movement {
-        spring stiffness=800 damping-ratio=0.85 epsilon=0.0001
+        spring stiffness=800 damping-ratio=0.9 epsilon=0.0001
     }
     window-movement {
         spring stiffness=800 damping-ratio=1.0 epsilon=0.0001
@@ -39,6 +47,100 @@ animations {
         spring stiffness=800 damping-ratio=1.0 epsilon=0.0001
     }
     overview-open-close {
-        spring stiffness=500 damping-ratio=0.80 epsilon=0.0001
+        spring stiffness=500 damping-ratio=0.85 epsilon=0.0001
+    }
+}
+
+// Vista general estilo Mission Control.
+overview {
+    zoom 0.55
+    backdrop-color "#0c1022"
+}
+
+// Capturas al estilo macOS (Cmd+Shift+3/4/5); solo en este tema.
+binds {
+    Mod+Shift+3 hotkey-overlay-title="Captura: pantalla completa" { screenshot-screen; }
+    Mod+Shift+4 hotkey-overlay-title="Captura: selección" { screenshot; }
+    Mod+Shift+5 hotkey-overlay-title="Captura: ventana activa" { screenshot-window; }
+    // Spotlight: en macOS es Cmd+Espacio; Super+Espacio es Petra.
+    Alt+Space hotkey-overlay-title="Buscar (Spotlight)" { spawn "__HOME__/.local/bin/noctalia" "msg" "panel-toggle" "launcher"; }
+}
+
+// Un solo cristal para todas las apps: velo 0.55 del color surface, desenfoque y sin borde (Piero).
+// La transparencia la pone cada app (CSS de GTK, Alacritty, Obsidian) para no apagar el texto.
+// Quedan fuera vídeo, imágenes, PDF, navegadores y juegos. El desenfoque de Obsidian está en config.kdl.
+window-rule {
+    match app-id=r#"^(Alacritty|nemo|xed|xreader|xviewer|zenity|file-roller|gnome-calculator|gnome-disks|seahorse|nm-connection-editor|blueman-.*|org\.gnome\..*|xdg-desktop-portal-.*|dev\.scoria\.ricing.*)$"#
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+        saturation 1.2
+    }
+}
+
+// VS Code no separa el fondo del texto: niri atenúa la ventana entera.
+window-rule {
+    match app-id="^[Cc]ode$"
+    opacity 0.80
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+        saturation 1.2
+    }
+}
+
+// Dock y widgets del escritorio: los mismos ajustes de desenfoque que las apps (la zona la marca Noctalia).
+layer-rule {
+    match namespace="^noctalia-(dock|desktop-widget-)"
+    background-effect {
+        xray false
+        noise 0.02
+        saturation 1.2
+    }
+}
+
+// Material de menús y vista previa: más denso (0.85) que el de las ventanas, como en macOS.
+// GTK3 pone el velo en su CSS. GTK4 queda fuera: sus menús con flecha no son rectángulos.
+window-rule {
+    match app-id=r#"^(nemo|xed|xviewer|xreader|file-roller|gnome-calculator|gnome-disks|seahorse|nm-connection-editor|blueman-.*)$"#
+    popups {
+        geometry-corner-radius 13
+        background-effect {
+            blur true
+            xray false
+            noise 0.02
+            saturation 1.4
+        }
+    }
+}
+
+// Menús de Noctalia (dock, bandeja, barra y Ajustes): sin sombra ni borde propios, para que el desenfoque ajuste.
+layer-rule {
+    match namespace="^noctalia-"
+    popups {
+        geometry-corner-radius 15
+        background-effect {
+            blur true
+            xray false
+            noise 0.02
+            saturation 1.4
+        }
+    }
+}
+
+// Vista previa de Nemo (espacio), al estilo de Quick Look; el velo lo pone ricing-vista-previa.
+window-rule {
+    match app-id=r#"^[Nn]emo-preview.*$"#
+    open-floating true
+    // Sin tamaño inicial, niri la centra como si midiera casi nada.
+    default-column-width { fixed 640; }
+    default-window-height { fixed 480; }
+    background-effect {
+        blur true
+        xray false
+        noise 0.02
+        saturation 1.4
     }
 }

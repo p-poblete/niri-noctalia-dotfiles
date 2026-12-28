@@ -1,0 +1,17 @@
+// Kando: ventana de menú flotante, sin decoración ni sombras externas.
+window-rule {
+    match app-id="menu.kando.Kando" title="Kando Menu"
+    open-floating true
+    focus-ring { off; }
+    border { off; }
+    shadow { off; }
+    default-floating-position x=0 y=0
+    geometry-corner-radius 0
+    clip-to-geometry false
+    opacity 1.0
+}
+binds {
+    Mod+Alt+K hotkey-overlay-title="Menú radial: escritorio" {
+        spawn "__HOME__/.local/bin/ricing-radial"
+    }
+}

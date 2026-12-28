@@ -1,0 +1,42 @@
+# Objetos del tema Y2K: reloj y medidores de cromo, reproductor, clima, módem, lámpara de lava y orbe de la barra.
+# Todos los colores salen de la paleta activa de Noctalia (piezas.luau); no hay colores de marca propios.
+id = "scoria/y2k"
+name = "Objetos Y2K"
+version = "1.2.0"
+plugin_api = 43
+author = "scoria"
+license = "MIT"
+icon = "disc"
+description = "Reloj, medidores y reproductor de cromo y plástico que siguen la paleta de Noctalia."
+tags = ["desktop", "media", "system"]
+
+[[setting]]
+key = "sonidos"
+type = "bool"
+label_key = "settings.sonidos.label"
+description_key = "settings.sonidos.description"
+default = true
+
+[[desktop_widget]]
+id = "esferas"
+entry = "esferas.luau"
+
+[[desktop_widget]]
+id = "reproductor"
+entry = "reproductor.luau"
+
+[[desktop_widget]]
+id = "clima"
+entry = "clima.luau"
+
+[[desktop_widget]]
+id = "modem"
+entry = "modem.luau"
+
+[[desktop_widget]]
+id = "lava"
+entry = "lava.luau"
+
+[[widget]]
+id = "orbe"
+entry = "orbe.luau"

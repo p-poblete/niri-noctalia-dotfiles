@@ -14,4 +14,15 @@ Fecha: 2026-10-23. Pruebas locales, sin sustituir la configuración activa.
 - Segunda instalación: respaldo de los 47 archivos anteriores idéntico byte a byte.
 - Revisión de la selección exportada: sin credenciales conocidas, ubicación personal, historial de fondos, notas ni perfiles de aplicaciones.
 
-Pendiente: prueba visual, autenticación del bloqueo e inicio completo en otra máquina. Instalar la configuración no instala ni garantiza las dependencias del sistema.
+Pendiente en la validación inicial: prueba visual, autenticación del bloqueo e inicio completo en otra máquina. Véase la actualización inferior. Instalar la configuración no instala ni garantiza las dependencias del sistema.
+
+## Actualización · 2026-10-24
+
+- [x] Revisión visual y cambio Base → Liquid Glass marcados por indicación del usuario; no observados por el agente, cuyo acceso IPC sigue bloqueado.
+- [x] 16 pruebas del gestor correctas.
+- [x] Instalación actual de 50 archivos en `/tmp/ricing-validacion-wqgwtesx`, sin rutas personales ni marcadores sin sustituir.
+- [x] Niri y Noctalia válidos en esa réplica; Noctalia avisa de 12 referencias a plugins no instalados en el destino limpio.
+- [ ] Persistencia al salir y volver a entrar en Niri.
+- [ ] Autenticación del bloqueo e inicio completo en otra máquina.
+
+No se aplicó el instalador al escritorio activo ni se cerró la sesión.

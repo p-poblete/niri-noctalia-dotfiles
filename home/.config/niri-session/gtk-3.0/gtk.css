@@ -1,1 +1,252 @@
 @import url("noctalia.css");
+@import url("ricing-material.css");
+/* BEGIN RICING PREMIUM · COLORES */
+/* Acabado único: todas las apps usan el color surface de Noctalia, como la terminal. Opaco:
+   el cristal lo pone niri por igual (ricing-windows.kdl). secondary_sidebar_bg_color (surface)
+   y overview_bg_color (surface_variant) son el origen y no se redefinen. */
+@define-color rg_base @secondary_sidebar_bg_color;
+@define-color rg_side mix(@secondary_sidebar_bg_color, @window_fg_color, 0.05);
+@define-color rg_alto @overview_bg_color;
+@define-color window_bg_color @rg_base;
+@define-color view_bg_color @rg_base;
+@define-color dialog_bg_color @rg_base;
+@define-color headerbar_bg_color @rg_base;
+@define-color headerbar_backdrop_color @rg_base;
+@define-color sidebar_bg_color @rg_side;
+@define-color sidebar_backdrop_color @rg_side;
+@define-color sidebar_border_color alpha(@window_fg_color, 0.06);
+/* rg_material (menús, tarjetas y vista previa) lo genera Noctalia en ricing-material.css. */
+@define-color popover_bg_color @rg_material;
+@define-color card_bg_color alpha(@window_fg_color, 0.06);
+/* END RICING PREMIUM · COLORES */
+/* BEGIN RICING PREMIUM · CONTROLES */
+headerbar {
+    background-image: none;
+    background-color: @headerbar_bg_color;
+    border: none;
+    box-shadow: inset 0 1px 0 alpha(@window_fg_color, 0.10);
+    min-height: 48px;
+    padding: 0 10px;
+}
+headerbar button:not(.titlebutton):not(.suggested-action):not(.destructive-action) { border-radius: 999px; }
+button.suggested-action {
+    background-image: linear-gradient(to bottom, alpha(@window_fg_color, 0.12), rgba(255,255,255,0));
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 alpha(@window_fg_color, 0.25);
+}
+entry {
+    border-radius: 10px;
+    background-color: alpha(@window_fg_color, 0.07);
+    box-shadow: inset 0 0 0 1px alpha(@window_fg_color, 0.07);
+}
+entry:focus { box-shadow: inset 0 0 0 2px alpha(@accent_bg_color, 0.75); }
+tooltip.background { border-radius: 9px; background-color: @rg_material; box-shadow: inset 0 0 0 1px alpha(@window_fg_color, 0.10); }
+scrollbar, scrollbar trough { background-color: transparent; border: none; }
+scrollbar slider { border-radius: 999px; background-color: alpha(@window_fg_color, 0.22); }
+scrollbar slider:hover { background-color: alpha(@window_fg_color, 0.40); }
+/* END RICING PREMIUM · CONTROLES */
+/* BEGIN RICING MACOS CONTROLS */
+headerbar button.titlebutton { background: none; border: none; box-shadow: none; padding: 0; margin: 0 4px; min-width: 13px; min-height: 13px; border-radius: 999px; }
+headerbar button.titlebutton.close image { color: transparent; background-color: #ff5f57; border: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); border-radius: 999px; min-width: 13px; min-height: 13px; padding: 0; }
+headerbar button.titlebutton.minimize image { color: transparent; background-color: #febc2e; border: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); border-radius: 999px; min-width: 13px; min-height: 13px; padding: 0; }
+headerbar button.titlebutton.maximize image { color: transparent; background-color: #28c840; border: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); border-radius: 999px; min-width: 13px; min-height: 13px; padding: 0; }
+headerbar button.titlebutton:backdrop image { background-color: alpha(@window_fg_color, 0.18); }
+headerbar button.titlebutton:hover image { color: rgba(0,0,0,0.65); }
+/* END RICING MACOS CONTROLS */
+/* BEGIN RICING PREMIUM · GTK3 */
+/* Menús flotantes. */
+/* Material de menús: más claro y denso (0.85) que el cristal de las ventanas (0.55), como en macOS; el desenfoque lo pone niri. */
+menu, .menu, .context-menu {
+    background-color: alpha(@rg_material, 0.85);
+    border: none;
+    border-radius: 13px;
+    padding: 6px;
+}
+menu menuitem, .menu menuitem { border-radius: 8px; padding: 5px 10px; min-height: 20px; }
+menu menuitem:hover, .menu menuitem:hover { background-color: @accent_bg_color; color: @accent_fg_color; }
+menu separator { background-color: alpha(@window_fg_color, 0.08); margin: 5px 8px; min-height: 1px; }
+popover.background { background-color: @rg_material; border: 1px solid alpha(@window_fg_color, 0.10); border-radius: 15px; }
+menubar { background-color: transparent; box-shadow: none; border: none; padding: 2px 8px; }
+menubar > menuitem { border-radius: 8px; padding: 4px 9px; }
+menubar > menuitem:hover { background-color: alpha(@window_fg_color, 0.10); }
+
+/* Una sola superficie: la pinta la ventana y lo demás es transparente. */
+/* Nemo, Xed, libhandy (.unified) y apps con cabecera propia (.csd): el mismo cristal en todas las apps (velo 0.55), sin borde, sin reflejo.
+   El desenfoque lo pone niri (ricing-windows.kdl); el texto y los iconos quedan opacos. */
+window.nemo-window, window.xed-window, window.xreader-window, window.xviewer-window, window.unified, window.csd:not(.popup) {
+    background-color: alpha(@rg_base, 0.55);
+    background-image: none;
+    border-radius: 20px;
+    box-shadow: none;
+}
+.nemo-window notebook, .nemo-window notebook > stack, .nemo-window scrolledwindow, .nemo-window paned,
+.nemo-window .view, .nemo-window iconview, .nemo-window .nemo-window-pane,
+.xed-window notebook, .xed-window notebook > stack, .xed-window paned, .xed-window .view, .xed-window .view text,
+.xed-window .view border, .xed-window toolbar.horizontal.primary-toolbar, .xed-window statusbar,
+window.unified headerbar, window.unified .view, window.unified textview text, window.unified scrolledwindow, window.unified viewport,
+window.csd:not(.popup) headerbar, window.csd:not(.popup) .view:not(:selected), window.csd:not(.popup) scrolledwindow, window.csd:not(.popup) viewport,
+window.csd:not(.popup) list, window.csd:not(.popup) .sidebar, window.csd:not(.popup) placessidebar, window.csd:not(.popup) toolbar,
+window.csd:not(.popup) .titlebar, window.csd:not(.popup) headerbar.titlebar:not(.x), window.csd:not(.popup) infobar, window.csd:not(.popup) actionbar, window.csd:not(.popup) statusbar, window.csd:not(.popup) stack {
+    background-color: transparent;
+    background-image: none;
+}
+
+/* Barra unificada: sin líneas, botones de cristal en píldora. */
+.nemo-window .primary-toolbar, .xed-window .primary-toolbar, .nemo-window toolbar, .xed-window toolbar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    padding: 8px 8px;
+}
+.primary-toolbar button {
+    background-image: none;
+    background-color: alpha(@window_fg_color, 0.08);
+    border: none;
+    border-radius: 999px;
+    min-height: 32px;
+    min-width: 32px;
+    padding: 0 6px;
+    box-shadow: inset 0 1px 0 alpha(@window_fg_color, 0.12), inset 0 0 0 1px alpha(@window_fg_color, 0.05);
+    transition: background-color 160ms ease;
+}
+.primary-toolbar button:hover { background-color: alpha(@window_fg_color, 0.15); }
+.primary-toolbar button:active, .primary-toolbar button:checked { background-color: alpha(@window_fg_color, 0.22); }
+.primary-toolbar button:disabled { color: alpha(@window_fg_color, 0.50); background-color: alpha(@window_fg_color, 0.05); }
+.primary-toolbar .linked > button { border-radius: 0; margin: 0; }
+.primary-toolbar .linked > button:first-child { border-radius: 999px 0 0 999px; padding-left: 10px; }
+.primary-toolbar .linked > button:last-child { border-radius: 0 999px 999px 0; padding-right: 10px; }
+.primary-toolbar .linked > button:only-child { border-radius: 999px; }
+/* Xed, Xreader y Xviewer: solo los botones con palabras conservan la píldora (GTK pone las dos clases a los de icono). */
+.xed-window .primary-toolbar button:not(.text-button),
+.xed-window .primary-toolbar button.image-button,
+.xreader-window .primary-toolbar button:not(.text-button),
+.xreader-window .primary-toolbar button.image-button,
+.xviewer-window .primary-toolbar button:not(.text-button),
+.xviewer-window .primary-toolbar button.image-button { background-color: transparent; box-shadow: none; }
+.xed-window .primary-toolbar .linked > button:not(.text-button),
+.xed-window .primary-toolbar .linked > button.image-button,
+.xreader-window .primary-toolbar .linked > button:not(.text-button),
+.xreader-window .primary-toolbar .linked > button.image-button,
+.xviewer-window .primary-toolbar .linked > button:not(.text-button),
+.xviewer-window .primary-toolbar .linked > button.image-button { border-radius: 999px; padding: 0 6px; }
+.xed-window .primary-toolbar button:not(.text-button):checked,
+.xed-window .primary-toolbar button.image-button:checked,
+.xreader-window .primary-toolbar button:not(.text-button):checked,
+.xreader-window .primary-toolbar button.image-button:checked,
+.xviewer-window .primary-toolbar button:not(.text-button):checked,
+.xviewer-window .primary-toolbar button.image-button:checked { background-color: transparent; color: @accent_color; }
+.xed-window .primary-toolbar button:not(.text-button):hover,
+.xed-window .primary-toolbar button.image-button:hover,
+.xreader-window .primary-toolbar button:not(.text-button):hover,
+.xreader-window .primary-toolbar button.image-button:hover,
+.xviewer-window .primary-toolbar button:not(.text-button):hover,
+.xviewer-window .primary-toolbar button.image-button:hover { background-color: alpha(@window_fg_color, 0.10); }
+.xed-window .primary-toolbar button:not(.text-button):active,
+.xed-window .primary-toolbar button.image-button:active,
+.xreader-window .primary-toolbar button:not(.text-button):active,
+.xreader-window .primary-toolbar button.image-button:active,
+.xviewer-window .primary-toolbar button:not(.text-button):active,
+.xviewer-window .primary-toolbar button.image-button:active { background-color: alpha(@window_fg_color, 0.18); }
+/* Nemo: botones de arriba sin píldora; el fondo solo aparece al pasar el ratón o pulsar, y el activo se marca con el acento. */
+.nemo-window .primary-toolbar button, .nemo-window .primary-toolbar button:checked, .nemo-window .primary-toolbar button:disabled { background-color: transparent; box-shadow: none; }
+.nemo-window .primary-toolbar .linked > button { border-radius: 999px; padding: 0 6px; }
+.nemo-window .primary-toolbar button:checked { color: @accent_color; }
+.nemo-window .primary-toolbar button:hover { background-color: alpha(@window_fg_color, 0.10); }
+.nemo-window .primary-toolbar button:active { background-color: alpha(@window_fg_color, 0.18); }
+.nemo-window .primary-toolbar .path-bar > button { padding: 0 12px; }
+.nemo-window .path-bar > button:checked { font-weight: 600; }
+
+/* Barra lateral de Nemo. */
+/* Nemo es un solo plano: ninguna zona pinta fondo ni línea propios. El tema base rellena la lista lateral. */
+.nemo-window .sidebar, .nemo-window .sidebar scrolledwindow, .nemo-window .sidebar viewport, .nemo-window .sidebar box,
+.nemo-window .sidebar viewport.frame box.vertical treeview.view.places-treeview:not(:selected):not(:hover),
+.nemo-window .nemo-inactive-pane .view, .nemo-window .nemo-inactive-pane iconview,
+.nemo-window toolbar.horizontal.primary-toolbar, .nemo-window statusbar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+.nemo-window .sidebar .view, .nemo-window .places-treeview { background-color: transparent; color: alpha(@window_fg_color, 0.88); padding: 4px 4px; }
+.nemo-window .sidebar .view:selected, .nemo-window .sidebar .view:selected:focus {
+    background-color: alpha(@window_fg_color, 0.13);
+    color: @accent_color;
+    border-radius: 9px;
+}
+/* Sin realce al pasar el ratón: GTK marca la lista entera, no la fila, y se veían las columnas y un corte donde acaban las filas. */
+.nemo-window .sidebar .view:hover:not(:selected) { background-color: transparent; background-image: none; }
+.nemo-window paned > separator { background-color: transparent; background-image: none; min-width: 1px; }
+
+/* Contenido. */
+.nemo-window .view:selected, .nemo-window iconview:selected { background-color: alpha(@accent_bg_color, 0.30); color: @window_fg_color; border-radius: 9px; }
+treeview.view header button {
+    background-color: transparent;
+    border: none;
+    box-shadow: inset 0 -1px 0 alpha(@window_fg_color, 0.07);
+    color: alpha(@window_fg_color, 0.60);
+    font-weight: 500;
+    padding: 5px 10px;
+}
+.rubberband, rubberband { background-color: alpha(@accent_bg_color, 0.18); border: 1px solid alpha(@accent_bg_color, 0.65); border-radius: 6px; }
+.floating-bar { background-color: @rg_material; border: 1px solid alpha(@window_fg_color, 0.10); border-radius: 999px; padding: 4px 12px; margin: 8px; }
+statusbar { background-color: transparent; border: none; color: alpha(@window_fg_color, 0.65); }
+
+/* Pestañas en píldora. */
+.nemo-window notebook > header, .xed-window notebook > header { background-color: transparent; border: none; box-shadow: none; padding: 4px 8px; }
+.nemo-window notebook > header tab, .xed-window notebook > header tab { border-radius: 999px; border: none; box-shadow: none; background-image: none; padding: 3px 14px; margin: 0 2px; min-height: 24px; }
+.nemo-window notebook > header tab:checked, .xed-window notebook > header tab:checked { background-color: alpha(@window_fg_color, 0.13); }
+.nemo-window notebook > header tab:hover:not(:checked), .xed-window notebook > header tab:hover:not(:checked) { background-color: alpha(@window_fg_color, 0.06); }
+/* END RICING PREMIUM · GTK3 */
+headerbar button.suggested-action, .dialog-action-area button, actionbar button { border-radius: 999px; }
+/* BEGIN RICING ARMONÍA */
+/* Lo mismo en todas las apps: selección, filas de barra lateral y alto de cabecera. */
+treeview.view:selected, treeview.view:selected:focus, .view:selected, iconview:selected, list row:selected, placessidebar row:selected,
+.nemo-window .sidebar .view:selected, .nemo-window .sidebar .view:selected:focus, .nemo-window .view:selected, .nemo-window iconview:selected { background-color: alpha(@accent_bg_color, 0.28); color: @window_fg_color; }
+list row:selected label, list row:selected image { color: @window_fg_color; }
+placessidebar, placessidebar list, filechooser .sidebar { background-color: @rg_side; border: none; }
+placessidebar row { border-radius: 9px; margin: 1px 8px; min-height: 30px; }
+filechooser .path-bar button, filechooser actionbar button { border-radius: 999px; }
+menubar { padding: 4px 10px 0 10px; }
+/* GTK pinta cada columna de una lista por separado: con radio, la fila marcada se ve partida en trozos. */
+window treeview.view:selected, window.csd:not(.popup) treeview.view:selected, .nemo-window treeview.view:selected,
+.nemo-window .sidebar treeview.view:selected, .nemo-window .sidebar treeview.view:selected:focus { border-radius: 0; }
+/* END RICING ARMONÍA */
+/* Calculadora: pantalla y teclas sobre el mismo cristal; solo «=» conserva el acento. */
+window.unified .math-buttons, window.unified .math-buttons > grid, window.unified mathdisplay, window.unified clamp > grid > :first-child,
+window.unified mathdisplay *:not(selection) {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+}
+window.unified .math-buttons button:not(.suggested-action) {
+    background-color: alpha(@window_fg_color, 0.10);
+    background-image: none;
+    border-radius: 10px;
+}
+window.unified .math-buttons button:not(.suggested-action):hover { background-color: alpha(@window_fg_color, 0.17); }
+/* Sin líneas claras en el contorno ni en la cabecera. */
+window.nemo-window decoration-overlay, window.xed-window decoration-overlay, window.unified decoration-overlay, window.csd decoration-overlay,
+window.unified headerbar, window.csd:not(.popup) headerbar { border: none; box-shadow: none; }
+/* Visores (xreader y xviewer): cristal alrededor del documento; la página y la imagen quedan opacas.
+   xviewer no trae clase propia: se la pone el complemento ricing-cristal (~/.local/share/xviewer/plugins). */
+.xreader-window toolbar, .xreader-window paned, .xreader-window notebook, .xreader-window notebook > stack,
+.xreader-window scrolledwindow, .xreader-window iconview.view:not(:selected), .xreader-window evview.view.content-view,
+.xreader-window evsidebarthumbnails:not(.page-thumbnail),
+.xreader-window treeview.view:not(:selected):not(:hover), .xreader-window notebook box, .xreader-window viewport, .xreader-window list,
+.xviewer-window toolbar, .xviewer-window paned, .xviewer-window overlay, .xviewer-window overlay > grid,
+.xviewer-window scrolledwindow, .xviewer-window iconview.view:not(:selected), .xviewer-window statusbar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+.xreader-window .primary-toolbar, .xviewer-window .primary-toolbar { padding: 8px; }
+window.xreader-window decoration-overlay, window.xviewer-window decoration-overlay { border: none; box-shadow: none; }
+.xreader-window paned > separator, .xviewer-window paned > separator { background-color: transparent; background-image: none; min-width: 1px; }
+/* Selector del panel lateral (Miniaturas, Índice…): sobre el cristal, sin relleno propio. */
+.xreader-window paned > box > box > button { background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; }
+.xreader-window paned > box > box > button:hover, .xreader-window paned > box > box > button:checked { background-color: alpha(@window_fg_color, 0.10); }

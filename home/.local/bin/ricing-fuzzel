@@ -39,9 +39,10 @@ if __name__ == '__main__':
     target = prepare()
     if '--prepare-only' in sys.argv:
         sys.exit(0)
+    fuzzel = HOME_DIR / '.local/opt/fuzzel/bin/fuzzel'  # 1.13+: selección redondeada.
     process = subprocess.Popen([
         str(HOME_DIR / '.local/share/ricing-fuzzel/backdrop'),
-        '/usr/bin/fuzzel', '--config=' + str(target),
+        str(fuzzel if fuzzel.exists() else '/usr/bin/fuzzel'), '--config=' + str(target), *sys.argv[1:],
     ])
     def close(signum, frame):
         process.terminate()

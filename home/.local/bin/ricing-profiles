@@ -1,0 +1,1186 @@
+#!/usr/bin/python3
+"""Gestor local de temas estéticos; catálogo y recursos privados del usuario."""
+import copy
+import configparser
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import tomllib
+import uuid
+
+HOME_DIR = Path.home()
+TEMPLATE_DIR = Path(__file__).resolve().parent.parent / 'share/ricing-profiles/templates'
+STATE = HOME_DIR / '.local/state/ricing-profiles/catalog.json'
+NOCTALIA_STATE = '.local/state/noctalia/settings.toml'
+DEFAULT_ICON = 'preferences-desktop'
+STYLE_FILES = (
+    '.config/niri-session/noctalia/palettes/ricing-manual.json',
+    '.config/niri/ricing-windows.kdl', '.config/niri/ricing-shadow.kdl',
+    '.config/niri/nirimation.kdl',  # Preset de animaciones del selector «animacion», por tema.
+    '.config/niri-session/noctalia/templates/ricing-shadow.kdl',
+    '.config/niri-session/noctalia/templates/ricing-fuzzel.ini',
+    '.config/niri-session/noctalia/palettes/ricing-liquid-glass.json',
+    '.config/niri-session/fuzzel/fuzzel-base.ini',
+    '.config/niri-session/fuzzel/ricing-palette.ini',
+    '.config/niri-session/alacritty/themes/noctalia.toml',
+    '.config/niri-session/alacritty/ricing-window.toml',  # Opacidad de la terminal por tema.
+    '.config/niri-session/fastfetch/config.jsonc', '.config/niri-session/bash/prompt.sh',
+    *[f'.config/niri-session/gtk-{v}.0/{name}' for v in (3, 4)
+      for name in ('settings.ini', 'gtk.css', 'noctalia.css')],
+)
+SHELL_KEYS = ('font_family', 'app_icon_color', 'app_icon_colorize',
+    'corner_radius_scale', 'style', 'settings_window_translucent', 'panel', 'popup_borders', 'popup_shadows')  # style: tokens del fork; panel: posición/colocación de lanzador, centro de control…
+DOCK_KEYS = ('active_scale', 'auto_hide', 'background_color', 'background_opacity', 'border_width',
+    'concave_edge_corners', 'cross_axis_padding', 'icon_size', 'inactive_opacity',
+    'inactive_scale', 'item_spacing', 'magnification', 'magnification_scale',
+    'main_axis_padding', 'margin_edge', 'position', 'radius', 'radius_bottom_left',
+    'radius_bottom_right', 'radius_top_left', 'radius_top_right', 'shadow',
+    'enabled', 'reserve_space', 'smart_auto_hide', 'active_opacity', 'margin_ends',
+    'show_running', 'show_dots', 'show_instance_count', 'launcher_position', 'border', 'pinned',
+    'compositor_blur', 'layer')
+BAR_KEYS = ('background_opacity', 'contact_shadow', 'font_weight', 'radius', 'scale',
+    'position', 'enabled', 'auto_hide', 'reserve_space', 'thickness', 'margin_ends',
+    'margin_edge', 'margin_opposite_edge', 'padding', 'widget_spacing', 'shadow',
+    'border_width', 'border', 'radius_top_left', 'radius_top_right', 'radius_bottom_left',
+    'radius_bottom_right', 'start', 'center', 'end', 'capsule', 'capsule_group',
+    'compositor_blur', 'show_on_workspace_switch', 'color', 'icon_color',
+    'font_scale', 'capsule_thickness', 'hover_highlight', 'concave_edge_corners')
+NOTIFICATION_KEYS = ('position', 'offset_x', 'offset_y', 'width', 'scale',
+    'background_opacity', 'border', 'border_width')
+OSD_KEYS = ('position', 'position_vertical', 'orientation', 'offset_x', 'offset_y', 'scale',
+    'background_opacity')
+BACKDROP_KEYS = ('blur_intensity', 'tint_intensity')
+# Versión 3: avisos, OSD, paneles, radio de esquinas y capa/blur del dock pasan a ser por tema.
+LAUNCHER_KEYS = ('width', 'layout', 'compact', 'search_position', 'categories', 'category_icons_only',
+    'show_navigation_labels', 'show_icons', 'app_grid', 'default_view', 'show_session_button',
+    'show_settings_button')  # Solo aspecto: fijados e historial de uso siguen siendo comunes.
+CONTROL_CENTER_KEYS = ('width', 'sidebar', 'sidebar_section', 'show_shortcut_labels', 'circular_avatar',
+    'show_avatar_border')
+DESKTOP_WIDGET_KEYS = ('enabled', 'widget_order', 'widget', 'grid')
+# v3: avisos, OSD, paneles y radio. v4: lanzador, centro de control y tipografía de la barra.
+# v5: widgets del escritorio (distribución y estilo) por tema.
+LOCKSCREEN_KEYS = ('blur_intensity', 'blurred_desktop', 'tint_intensity', 'transition',
+    'transition_duration', 'edge_smoothness', 'wallpaper')  # Seguridad (huella, gracia…) común.
+# v6: apps fijadas del dock por tema (las animaciones van como archivo de estilo).
+# v7: aspecto y widgets de la pantalla de bloqueo por tema.
+# v8: gancho de cambio de fondo por tema (Liquid Glass adapta acento y cristales).
+SCOPE_VERSION = 8
+HOOK_KEYS = ('wallpaper_changed',)
+THEME_KEYS = ('builtin', 'community_palette', 'custom_palette', 'mode', 'source', 'wallpaper_scheme', 'pure_black_dark')
+SCOPE = (('theme', THEME_KEYS), ('shell', SHELL_KEYS), ('dock', DOCK_KEYS),
+         ('backdrop', BACKDROP_KEYS), ('notification', NOTIFICATION_KEYS), ('osd', OSD_KEYS),
+         ('shell.launcher', LAUNCHER_KEYS), ('control_center', CONTROL_CENTER_KEYS),
+         ('desktop_widgets', DESKTOP_WIDGET_KEYS), ('lockscreen', LOCKSCREEN_KEYS),
+         ('lockscreen_widgets', DESKTOP_WIDGET_KEYS), ('hooks', HOOK_KEYS))
+
+
+def node(settings, path, create=False):
+    """Subtabla por ruta con puntos («shell.launcher»); {} si no existe y create=False."""
+    current = settings
+    for part in path.split('.'):
+        if not isinstance(current.get(part), dict):
+            if not create:
+                return {}
+            current[part] = {}
+        current = current[part]
+    return current
+
+
+def drop_if_empty(settings, path):
+    parts = path.split('.')
+    parent = node(settings, '.'.join(parts[:-1])) if len(parts) > 1 else settings
+    if parent.get(parts[-1]) == {}:
+        parent.pop(parts[-1])
+# Archivos que un tema puede no tener: se guardan como None y se borran al aplicarlo,
+# para que el tema vuelva a su comportamiento sin ellos (p. ej. ~/fastfetch/config.jsonc).
+OPTIONAL_STYLE_FILES = ('.config/niri-session/fastfetch/config.jsonc', '.config/niri-session/bash/prompt.sh')
+NIRI_STAGED = ('.config/niri/ricing-windows.kdl', '.config/niri/ricing-shadow.kdl',
+               '.config/niri/nirimation.kdl')  # Se validan con niri antes de escribirlos.
+IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.avif', '.tif', '.tiff'}
+
+
+def atomic_write(path, text):
+    path = Path(path).resolve()  # Preserve existing symlinks.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
+    try:
+        temp.write_text(text)
+        temp.chmod(path.stat().st_mode & 0o777 if path.exists() else 0o600)
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def save_catalog(catalog):
+    atomic_write(STATE, json.dumps(catalog, ensure_ascii=False, indent=2) + '\n')
+
+
+def read_settings():
+    path = HOME_DIR / NOCTALIA_STATE
+    return tomllib.loads(path.read_text()) if path.is_file() else {}
+
+
+
+def read_effective_settings():
+    executable = HOME_DIR / '.local/bin/noctalia'
+    if not executable.exists():
+        return read_settings()
+    result = subprocess.run([str(executable), 'config', 'export', 'full'],
+        env={**os.environ, 'XDG_CONFIG_HOME': str(HOME_DIR / '.config/niri-session')},
+        text=True, capture_output=True, timeout=10)
+    if result.returncode:
+        raise RuntimeError('No se pudo leer la configuración efectiva de Noctalia.')
+    return tomllib.loads(result.stdout)
+
+
+def wallpaper_layout():
+    wall = read_settings().get('wallpaper', {})
+    default = wall.get('default', {}).get('path') or wall.get('last', {}).get('path', '')
+    return {'default': default, 'monitors': {name: value['path']
+            for name, value in wall.get('monitors', {}).items() if value.get('path')}}
+
+
+def capture_style(settings=None):
+    settings = read_effective_settings() if settings is None else settings
+    patch = {}
+    for root, keys in SCOPE:
+        patch[root] = {k: v for k, v in node(settings, root).items() if k in keys}
+    patch['bar'] = {name: {k: v for k, v in value.items() if k in BAR_KEYS}
+                    for name, value in settings.get('bar', {}).items() if isinstance(value, dict)}
+    snapshot = {'version': 1, 'noctalia': patch,
+                'files': {name: (HOME_DIR / name).read_text() if (HOME_DIR / name).is_file() else None
+                          for name in STYLE_FILES
+                          if (HOME_DIR / name).is_file() or name in OPTIONAL_STYLE_FILES}}
+    try:
+        snapshot['palette'] = noctalia_colors(settings, live=True)
+    except (ValueError, OSError, subprocess.SubprocessError):
+        pass  # No substitute colors: the editor reports an unavailable palette explicitly.
+    return snapshot
+
+
+
+MANUAL_PALETTE = '.config/niri-session/noctalia/palettes/ricing-manual.json'
+COLOR_ROLES = (
+    ('mSurface', 'Dock, barra y ventanas · fondo'),
+    ('mOnSurface', 'Texto principal de paneles y aplicaciones'),
+    ('mSurfaceVariant', 'Paneles secundarios · fondo'),
+    ('mOnSurfaceVariant', 'Paneles secundarios · texto'),
+    ('mPrimary', 'Acento principal y selección'), ('mOnPrimary', 'Texto sobre el acento'),
+    ('mSecondary', 'Acento secundario'), ('mOnSecondary', 'Texto sobre acento secundario'),
+    ('mTertiary', 'Acento terciario'), ('mOnTertiary', 'Texto sobre acento terciario'),
+    ('mError', 'Errores'), ('mOnError', 'Texto de errores'),
+    ('mOutline', 'Contornos'), ('mShadow', 'Sombras de Noctalia'),
+    ('mHover', 'Fondo al pasar el puntero'), ('mOnHover', 'Texto al pasar el puntero'),
+)
+
+
+def normalize_color(value):
+    if not isinstance(value, str) or not re.fullmatch(r'#[0-9a-fA-F]{6}', value.strip()):
+        raise ValueError('Usa un color hexadecimal de seis cifras: #RRGGBB.')
+    return value.strip().upper()
+
+
+def checked_palette(palette):
+    try:
+        return {mode: {key: normalize_color(palette[mode].get(key,
+                    palette[mode].get(key[1].lower() + key[2:]))) for key, _ in COLOR_ROLES}
+                for mode in ('dark', 'light')}
+    except (KeyError, TypeError, AttributeError, ValueError) as error:
+        raise ValueError('La paleta de Noctalia no contiene todos los colores esperados.') from error
+
+
+def noctalia_colors(settings, layout=None, files=None, live=False):
+    theme = settings.get('theme', {})
+    source = theme.get('source', 'builtin')
+    files = {} if files is None else files
+    if source in ('custom', 'community'):
+        from urllib.parse import quote
+        name = theme.get('custom_palette' if source == 'custom' else 'community_palette', '')
+        if source == 'custom':
+            if not name or Path(name).name != name:
+                raise ValueError('Noctalia no tiene una paleta personalizada válida seleccionada.')
+            relative = f'.config/niri-session/noctalia/palettes/{name}.json'
+        else:
+            relative = '.local/state/noctalia/community-palettes/' + quote(name, safe='') + '.json'
+        if relative in files:
+            return checked_palette(json.loads(files[relative]))
+        path = HOME_DIR / relative
+        if path.is_file():
+            return checked_palette(json.loads(path.read_text()))
+        raise ValueError('No está disponible la paleta seleccionada de Noctalia: ' + name)
+    if source == 'wallpaper':
+        if layout is None:
+            wall = settings.get('wallpaper', {})
+            path = wall.get('default', {}).get('path') or wall.get('last', {}).get('path', '')
+        else:
+            path = layout.get('default', '')
+        if live and not path:
+            path = wallpaper_layout().get('default', '')
+        if not path or not Path(path).is_file():
+            raise ValueError('No está disponible el fondo que Noctalia usa para generar los colores.')
+        # Native generation + direct template render: exact roles, both variants, no hooks.
+        with tempfile.TemporaryDirectory(prefix='ricing-palette-read-') as tmp:
+            directory = Path(tmp)
+            template = directory / 'palette.json.in'
+            # Template token names use snake_case (on_surface, surface_variant, ...).
+            tokens = {mode: {key: '{{colors.' + re.sub(r'(?<!^)(?=[A-Z])', '_', key[1:]).lower()
+                                      + '.' + mode + '.hex}}' for key, _ in COLOR_ROLES}
+                      for mode in ('dark', 'light')}
+            template.write_text(json.dumps(tokens))
+            output = directory / 'palette.json'
+            command = ['noctalia', 'theme', path, '--scheme', theme.get('wallpaper_scheme', 'm3-tonal-spot'),
+                       '--render', str(template) + ':' + str(output)]
+            if theme.get('pure_black_dark'):
+                command.append('--pure-black')
+            result = subprocess.run(command, text=True, capture_output=True, timeout=30)
+            if result.returncode or not output.is_file():
+                raise ValueError('No se pudo leer la paleta del fondo con Noctalia: ' + result.stderr[-600:])
+            return checked_palette(json.loads(output.read_text()))
+    if live:
+        # Native fixed/builtin palette, exported by an already configured template.
+        templates = theme.get('templates', {}).get('user', {})
+        for config in templates.values():
+            if not config.get('enabled'):
+                continue
+            paths = config.get('output_path', [])
+            paths = [paths] if isinstance(paths, str) else paths
+            for name in paths:
+                path = Path(name).expanduser()
+                if path.suffix == '.json' and path.is_file():
+                    try:
+                        return checked_palette(json.loads(path.read_text()))
+                    except (ValueError, OSError):
+                        continue
+    raise ValueError('Este tema aún no tiene una copia de su paleta nativa. Aplícalo primero para leer los colores de Noctalia.')
+
+
+def profile_colors(profile, active=False):
+    snapshot = profile['snapshot']
+    # Saved edits take priority until applied. Otherwise the active theme reads current Noctalia settings.
+    if active and not profile.get('colors_pending'):
+        return noctalia_colors(read_effective_settings(), live=True)
+    if 'palette' in snapshot and not profile.get('colors_pending'):
+        return checked_palette(snapshot['palette'])
+    theme = snapshot.get('noctalia', {}).get('theme', {})
+    layout = profile.get('wallpapers', {'default': profile.get('wallpaper', '')})
+    return noctalia_colors({'theme': theme}, layout=layout, files=snapshot.get('files', {}))
+
+
+ANSI_EXTRA = {  # Tonos que la paleta no define; valores ANSI genéricos legibles en cada modo.
+    'dark': {'green': '#30D158', 'yellow': '#FFD60A', 'cyan': '#64D2FF'},
+    'light': {'green': '#248A3D', 'yellow': '#A05A00', 'cyan': '#0071A4'},
+}
+
+
+def terminal_colors(roles, mode):
+    """Sección «terminal» obligatoria para que Noctalia acepte una paleta personalizada
+    (sin ella la descarta y vuelve en silencio a la paleta predefinida)."""
+    extra = ANSI_EXTRA[mode]
+    normal = {'black': roles['mSurfaceVariant'], 'red': roles['mError'], 'green': extra['green'],
+              'yellow': extra['yellow'], 'blue': roles['mPrimary'], 'magenta': roles['mTertiary'],
+              'cyan': extra['cyan'], 'white': roles['mOnSurfaceVariant']}
+    bright = dict(normal, black=roles['mOutline'], white=roles['mOnSurface'])
+    return {'normal': normal, 'bright': bright, 'foreground': roles['mOnSurface'],
+            'background': roles['mSurface'], 'cursor': roles['mPrimary'], 'cursorText': roles['mOnPrimary'],
+            'selectionFg': roles['mOnPrimary'], 'selectionBg': roles['mPrimary']}
+
+
+def palette_file(checked):
+    return json.dumps({mode: {**roles, 'terminal': terminal_colors(roles, mode)}
+                       for mode, roles in checked.items()}, indent=2) + '\n'
+
+
+def save_profile_colors(catalog, pid, palette, bar_colors, mode=None):
+    # Build a new snapshot first. Invalid input/render errors cannot alter the catalog or desktop.
+    checked = {mode: {key: normalize_color(palette[mode][key]) for key, _ in COLOR_ROLES}
+               for mode in ('dark', 'light')}
+    if set(bar_colors) - {'color', 'icon_color', 'border'}:
+        raise ValueError('Segmento de barra desconocido.')
+    if mode not in (None, 'dark', 'light'):
+        raise ValueError('Modo de color desconocido.')
+    # Vacío = automático: la barra sigue la paleta en lugar de quedar con un color fijo.
+    bar_colors = {key: normalize_color(value) if value else '' for key, value in bar_colors.items()}
+    previous = copy.deepcopy(catalog['profiles'][pid])
+    snapshot = copy.deepcopy(previous['snapshot'])
+    snapshot['files'][MANUAL_PALETTE] = palette_file(checked)
+    snapshot['palette'] = checked
+    snapshot['noctalia'].setdefault('theme', {}).update(source='custom', custom_palette='ricing-manual')
+    if mode is not None:
+        snapshot['noctalia']['theme']['mode'] = mode
+    for values in snapshot['noctalia'].get('bar', {}).values():
+        for key, value in bar_colors.items():
+            if value:
+                values[key] = value
+            elif str(values.get(key, '')).startswith('#'):
+                values.pop(key)  # Solo se retira un color fijo; los roles nativos se conservan.
+    # Render through Noctalia's native engine so GTK/Alacritty retain complete color maps.
+    mode = snapshot['noctalia']['theme'].get('mode', 'dark')
+    mode = 'light' if mode == 'light' else 'dark'
+    with tempfile.TemporaryDirectory(prefix='ricing-colors-') as tmp:
+        directory = Path(tmp)
+        palette_path = directory / 'palette.json'
+        palette_path.write_text(snapshot['files'][MANUAL_PALETTE])
+        config = directory / 'niri.kdl'
+        config.write_text('')
+        env = {**os.environ, 'HOME': str(directory), 'XDG_CONFIG_HOME': str(directory), 'XDG_STATE_HOME': str(directory / 'state')}
+        command = ['noctalia', 'theme', '--theme-json', str(palette_path), '--default-mode', mode]
+        for template, destination in [('gtk3.css', 'gtk-3.0/noctalia.css'),
+                                      ('gtk4.css', 'gtk-4.0/noctalia.css'),
+                                      ('alacritty.toml', 'alacritty/themes/noctalia.toml')]:
+            command.extend(['--render', str(TEMPLATE_DIR / template) + ':' + str(directory / destination)])
+        result = subprocess.run(command, env=env, text=True, capture_output=True, timeout=30)
+        if result.returncode:
+            raise ValueError('No se pudieron generar los colores de aplicaciones: ' + result.stderr[-800:])
+        for version in (3, 4):
+            name = f'.config/niri-session/gtk-{version}.0/noctalia.css'
+            generated = directory / f'gtk-{version}.0/noctalia.css'
+            if not generated.exists():
+                raise ValueError('Noctalia no generó los colores GTK esperados.')
+            snapshot['files'][name] = generated.read_text()
+        terminal = directory / 'alacritty/themes/noctalia.toml'
+        if not terminal.exists():
+            raise ValueError('Noctalia no generó los colores de terminal esperados.')
+        snapshot['files']['.config/niri-session/alacritty/themes/noctalia.toml'] = terminal.read_text()
+    fuzzel_name = '.config/niri-session/fuzzel/ricing-palette.ini'
+    ini = configparser.ConfigParser(interpolation=None)
+    ini.read_string(snapshot['files'].get(fuzzel_name, '[colors]'))
+    colors = ini['colors']
+    tokens = checked[mode]
+    for key, role in [('background','mSurface'), ('text','mOnSurface'), ('match','mPrimary'),
+                      ('selection','mPrimary'), ('selection-text','mOnSurface'),
+                      ('selection-match','mPrimary'), ('border','mOutline')]:
+        old = colors.get(key, '')
+        alpha = old.lstrip('#')[6:8] if len(old.lstrip('#')) == 8 else 'ff'
+        colors[key] = tokens[role] + alpha
+    import io
+    output = io.StringIO(); ini.write(output)
+    snapshot['files'][fuzzel_name] = output.getvalue()
+    catalog['profiles'][pid].update(snapshot=snapshot, colors_pending=True)
+    try:
+        save_catalog(catalog)
+    except Exception:
+        catalog['profiles'][pid] = previous
+        raise
+
+
+def valid_name(name, catalog=None, exclude=None):
+    name = name.strip()
+    if not name or any(ord(c) < 32 or ord(c) == 127 for c in name):
+        raise ValueError('Escribe un nombre sin saltos de línea ni caracteres de control.')
+    if catalog is not None and any(pid != exclude and profile['name'].casefold() == name.casefold()
+                                   for pid, profile in catalog['profiles'].items()):
+        raise ValueError('Ya existe un tema con ese nombre.')
+    return name
+
+
+def free_name(catalog, base):
+    names = {profile['name'].casefold() for profile in catalog['profiles'].values()}
+    candidate, number = base, 2
+    while candidate.casefold() in names:
+        candidate, number = f'{base} {number}', number + 1
+    return candidate
+
+
+def duplicate_profile(catalog, pid):
+    profile = copy.deepcopy(catalog['profiles'][pid])
+    profile['name'] = free_name(catalog, profile['name'] + ' (copia)')
+    if pid == catalog['active'] and not profile.get('colors_pending'):
+        # El activo puede haber cambiado desde su última captura: copiar lo que se ve ahora.
+        profile['snapshot'] = capture_style()
+        layout = owned_wallpaper_layout(wallpaper_layout())
+        profile.update(wallpaper=layout['default'], wallpapers=layout, wallpaper_pending=False)
+    new = uuid.uuid4().hex
+    catalog['profiles'][new] = profile
+    try:
+        save_catalog(catalog)
+    except OSError:
+        del catalog['profiles'][new]
+        raise
+    return new
+
+
+def profile_mode(profile):
+    mode = profile.get('snapshot', {}).get('noctalia', {}).get('theme', {}).get('mode', 'dark')
+    return 'light' if mode == 'light' else 'dark'
+
+
+def store_image(source):
+    """Copia privada nombrada por contenido: la misma imagen nunca se duplica.
+    Devuelve (ruta, creada) para que un fallo posterior solo borre copias nuevas."""
+    from PIL import Image
+    import hashlib
+    source = Path(source).expanduser().resolve()
+    with Image.open(source) as image:
+        image.verify()
+        suffix = { 'JPEG': '.jpg', 'PNG': '.png', 'WEBP': '.webp', 'GIF': '.gif',
+                   'BMP': '.bmp', 'TIFF': '.tiff', 'AVIF': '.avif' }.get(image.format)
+    if suffix is None:
+        raise ValueError('Formato de imagen no compatible.')
+    digest = hashlib.sha256()
+    with source.open('rb') as handle:
+        for block in iter(lambda: handle.read(1 << 20), b''):
+            digest.update(block)
+    directory = STATE.parent / 'assets'
+    directory.mkdir(parents=True, exist_ok=True)
+    destination = directory / (digest.hexdigest() + suffix)
+    if destination.is_file():
+        return str(destination), False
+    temp = destination.with_name(destination.name + '.' + uuid.uuid4().hex + '.tmp')
+    try:
+        shutil.copyfile(source, temp)
+        temp.chmod(0o600)
+        os.replace(temp, destination)
+    finally:
+        temp.unlink(missing_ok=True)
+    return str(destination), True
+
+
+def import_wallpaper(source):
+    return store_image(source)[0]
+
+
+ASSET_TRASH_DAYS = 30
+
+
+def referenced_assets(catalog):
+    """Rutas de assets que aún usa algo: temas, Noctalia, transacción pendiente o papelera."""
+    texts = [json.dumps(catalog, ensure_ascii=False)]
+    for path in [transaction_path(), HOME_DIR / NOCTALIA_STATE, *(STATE.parent / 'trash').glob('*.json')]:
+        try:
+            texts.append(path.read_text())
+        except OSError:
+            pass
+    joined = '\n'.join(texts)
+    directory = STATE.parent / 'assets'
+    return {path for path in directory.glob('*') if path.is_file() and path.name in joined}
+
+
+def clean_assets(catalog, apply=False):
+    """Mueve copias de fondos sin uso a trash/assets (reversible) y vacía las de más de 30 días.
+    Devuelve la lista de archivos afectados; con apply=False solo informa."""
+    import time
+    directory = STATE.parent / 'assets'
+    if not directory.is_dir():
+        return {'unused': [], 'expired': []}
+    used = referenced_assets(catalog)
+    unused = sorted(p for p in directory.glob('*') if p.is_file() and p not in used
+                    and not p.name.endswith('.tmp'))
+    holding = STATE.parent / 'trash' / 'assets'
+    limit = time.time() - ASSET_TRASH_DAYS * 86400
+    expired = sorted(p for p in holding.glob('*') if p.is_file() and p.stat().st_mtime < limit) \
+        if holding.is_dir() else []
+    # Temas eliminados hace más de 30 días: al vaciarlos, sus fondos dejan de estar protegidos.
+    expired += sorted(p for p in (STATE.parent / 'trash').glob('*.json') if p.stat().st_mtime < limit)
+    if apply:
+        holding.mkdir(parents=True, exist_ok=True)
+        for path in unused:
+            os.replace(path, holding / path.name)
+            os.utime(holding / path.name)  # Empieza el plazo de 30 días al moverlo.
+        for path in expired:
+            path.unlink(missing_ok=True)
+    return {'unused': unused, 'expired': expired}
+
+
+def clean_assets_quietly(catalog):
+    try:
+        clean_assets(catalog, apply=True)
+    except OSError:
+        pass  # La limpieza nunca debe hacer fallar un cambio de tema ya aplicado.
+
+
+def owned_wallpaper_layout(layout):
+    copies = {}
+    def owned(path):
+        if path and Path(path).is_file():
+            if Path(path).resolve().is_relative_to((STATE.parent / 'assets').resolve()):
+                return path
+            if path not in copies:
+                copies[path] = import_wallpaper(path)
+            return copies[path]
+        return path
+    return {'default': owned(layout.get('default', '')),
+            'monitors': {k: owned(v) for k, v in layout.get('monitors', {}).items()}}
+
+
+def circular_icon(source):
+    from PIL import Image, ImageOps, ImageDraw
+    source = Path(source).expanduser().resolve()
+    stat = source.stat()
+    import hashlib
+    key = hashlib.sha256(f'{source}:{stat.st_mtime_ns}:{stat.st_size}:circle-v1'.encode()).hexdigest()
+    destination = STATE.parent / 'thumbnails' / (key + '.png')
+    if destination.is_file():
+        return str(destination)
+    with Image.open(source) as image:
+        image = ImageOps.fit(ImageOps.exif_transpose(image).convert('RGBA'), (256, 256),
+                             method=Image.Resampling.LANCZOS)
+        mask = Image.new('L', (1024, 1024))
+        ImageDraw.Draw(mask).ellipse((0, 0, 1023, 1023), fill=255)
+        mask = mask.resize((256, 256), Image.Resampling.LANCZOS)
+        from PIL import ImageChops
+        image.putalpha(ImageChops.multiply(image.getchannel('A'), mask))
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        image.save(destination, format='PNG')
+        destination.chmod(0o600)
+    return str(destination)
+
+
+
+def profile_icon(profile):
+    source = profile.get('custom_icon') if profile.get('icon_source') == 'custom' else profile.get('wallpaper')
+    if source and Path(source).is_file():
+        try:
+            return circular_icon(source)
+        except Exception:
+            pass
+    return DEFAULT_ICON
+
+
+def import_icon(source):
+    return import_wallpaper(source)
+
+
+def load_catalog():
+    catalog = json.loads(STATE.read_text()) if STATE.exists() else {
+        'active': 'liquid-clear', 'profiles': {'liquid-clear': {'name': 'Liquid Clear'}}}
+    changed = catalog.get('version') != 2
+    migrate_layout = catalog.get('scope_version', 0) < SCOPE_VERSION
+    defaults = capture_style()['noctalia'] if migrate_layout else {}
+    for pid, profile in catalog['profiles'].items():
+        if 'snapshot' not in profile:
+            profile['snapshot'] = capture_style()
+            changed = True
+        if migrate_layout:
+            saved = profile['snapshot']['noctalia']
+            # Las claves nuevas toman el valor actual, que hasta ahora era común a todos los temas.
+            for root in (name for name, _ in SCOPE):
+                for key, value in defaults.get(root, {}).items():
+                    saved.setdefault(root, {}).setdefault(key, copy.deepcopy(value))
+            for name, values in defaults.get('bar', {}).items():
+                target = saved.setdefault('bar', {}).setdefault(name, {})
+                for key, value in values.items():
+                    target.setdefault(key, copy.deepcopy(value))
+            changed = True
+        for name in ('.config/niri/nirimation.kdl', '.config/niri-session/alacritty/ricing-window.toml',
+                     '.config/niri-session/noctalia/templates/ricing-shadow.kdl',
+                     '.config/niri-session/noctalia/templates/ricing-fuzzel.ini'):
+            if name not in profile['snapshot']['files'] and (HOME_DIR / name).is_file():
+                profile['snapshot']['files'][name] = (HOME_DIR / name).read_text()
+                changed = True
+        for name in OPTIONAL_STYLE_FILES:
+            if name not in profile['snapshot']['files']:
+                path = HOME_DIR / name
+                profile['snapshot']['files'][name] = path.read_text() if path.is_file() else None
+                changed = True
+        if 'wallpaper' not in profile:
+            profile['wallpapers'] = owned_wallpaper_layout(wallpaper_layout())
+            profile['wallpaper'] = profile['wallpapers']['default']
+            profile['icon_source'] = 'wallpaper'
+            if profile.get('icon'):
+                profile['custom_icon'] = profile['icon']  # Keep former custom images.
+            changed = True
+    catalog['version'] = 2
+    catalog['scope_version'] = SCOPE_VERSION
+    if changed:
+        save_catalog(catalog)
+    return catalog
+
+
+def create_profile(catalog, name):
+    name = valid_name(name, catalog)
+    pid = uuid.uuid4().hex
+    snapshot = capture_style()
+    layout = owned_wallpaper_layout(wallpaper_layout())
+    profile = {'name': name, 'snapshot': snapshot, 'wallpaper': layout['default'],
+               'wallpapers': layout, 'icon_source': 'wallpaper'}
+    material = catalog['profiles'][catalog['active']].get('material')
+    if material:
+        profile['material'] = material
+    catalog['profiles'][pid] = profile
+    try:
+        save_catalog(catalog)
+    except OSError:
+        del catalog['profiles'][pid]
+        raise
+    return pid
+
+
+def update_image(catalog, pid, source, kind='wallpaper'):
+    profile = catalog['profiles'][pid]
+    previous = copy.deepcopy(profile)
+    asset, created = store_image(source)
+    if kind == 'wallpaper':
+        profile.update(wallpaper=asset, wallpapers={'default': asset, 'monitors': {}},
+                       icon_source='wallpaper', wallpaper_pending=True)
+    else:
+        profile.update(custom_icon=asset, icon_source='custom')
+    try:
+        circular_icon(asset)  # Fail before persisting if thumbnail cannot be made.
+        save_catalog(catalog)
+    except Exception:
+        catalog['profiles'][pid] = previous
+        if created:  # Una copia compartida con otro tema nunca se borra.
+            Path(asset).unlink(missing_ok=True)
+        raise
+
+
+def use_wallpaper_icon(catalog, pid):
+    before = catalog['profiles'][pid].get('icon_source', 'wallpaper')
+    catalog['profiles'][pid]['icon_source'] = 'wallpaper'
+    try:
+        save_catalog(catalog)
+    except OSError:
+        catalog['profiles'][pid]['icon_source'] = before
+        raise
+
+
+def delete_profile(catalog, pid):
+    if pid == catalog['active']:
+        raise ValueError('Aplica otro tema antes de eliminar el tema actual.')
+    if len(catalog['profiles']) < 2:
+        raise ValueError('Conserva al menos un tema.')
+    profile = catalog['profiles'][pid]
+    archive = STATE.parent / 'trash' / (uuid.uuid4().hex + '.json')
+    atomic_write(archive, json.dumps(profile, ensure_ascii=False, indent=2) + '\n')
+    del catalog['profiles'][pid]
+    try:
+        save_catalog(catalog)
+    except OSError:
+        catalog['profiles'][pid] = profile
+        raise
+
+
+def save_current_style(catalog, pid):
+    if pid != catalog['active']:
+        raise ValueError('Solo se puede capturar el escritorio en el tema actual.')
+    previous = copy.deepcopy(catalog['profiles'][pid])
+    catalog['profiles'][pid]['snapshot'] = capture_style()
+    layout = owned_wallpaper_layout(wallpaper_layout())
+    catalog['profiles'][pid].update(wallpaper=layout['default'], wallpapers=layout, wallpaper_pending=False)
+    try:
+        save_catalog(catalog)
+    except OSError:
+        catalog['profiles'][pid] = previous
+        raise
+
+
+def toml_value(value):
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, (float, int)):
+        return str(value).lower()
+    if isinstance(value, list):
+        return '[ ' + ', '.join(toml_value(v) for v in value) + ' ]'
+    if isinstance(value, dict):
+        return '{ ' + ', '.join(json.dumps(k) + ' = ' + toml_value(v) for k, v in value.items()) + ' }'
+    raise ValueError('Tipo de configuración TOML no compatible.')
+
+
+def dump_settings(settings):
+    # Conventional tables keep existing export/sanitization tools compatible.
+    def key(value):
+        return value if re.fullmatch(r'[A-Za-z0-9_-]+', value) else json.dumps(value, ensure_ascii=False)
+    lines = []
+    def table(value, path=(), array=False):
+        if path:
+            header = '.'.join(key(part) for part in path)
+            lines.extend(['', ('[[' + header + ']]') if array else ('[' + header + ']')])
+        nested = []
+        for name, item in value.items():
+            if isinstance(item, dict) or (isinstance(item, list) and item and all(isinstance(v, dict) for v in item)):
+                nested.append((name, item))
+            else:
+                lines.append(key(name) + ' = ' + toml_value(item))
+        for name, item in nested:
+            if isinstance(item, dict):
+                table(item, (*path, name))
+            else:
+                for child in item:
+                    table(child, (*path, name), array=True)
+    table(settings)
+    result = '\n'.join(lines) + '\n'
+    if tomllib.loads(result) != settings:
+        raise ValueError('La configuración no supera la comprobación de integridad TOML.')
+    return result
+
+
+def match_bars(settings, names):
+    """Deja solo las barras del tema: una que sobra seguiría visible en el siguiente."""
+    bars = settings.setdefault('bar', {})
+    for name in [k for k, v in bars.items() if isinstance(v, dict) and k not in names]:
+        del bars[name]
+    for name in names:
+        bars.setdefault(name, {})
+    if len(names) > 1 or 'order' in bars:
+        order = [name for name in bars.get('order', []) if name in names]
+        bars['order'] = order + [name for name in names if name not in order]
+
+
+def merged_settings(snapshot):
+    settings = read_settings()
+    patch = snapshot.get('noctalia', {})
+    for root, keys in SCOPE:
+        saved = patch.get(root, {})
+        current = node(settings, root, create=True)
+        for key in keys:
+            if key in saved:
+                current[key] = saved[key]
+            else:
+                # Sin valor guardado = valor por defecto; nunca se hereda del tema anterior.
+                current.pop(key, None)
+        drop_if_empty(settings, root)
+    if patch.get('bar'):
+        match_bars(settings, list(patch['bar']))
+    for name, values in patch.get('bar', {}).items():
+        for key in ('color', 'icon_color', 'border'):
+            if key not in values:
+                settings['bar'][name].pop(key, None)
+        for key, value in values.items():
+            if key in BAR_KEYS:
+                settings['bar'][name][key] = value
+    return dump_settings(settings)
+
+
+SETTLE_DELAY = 0.4  # Segundos para que Noctalia procese la recarga antes de comprobarla.
+
+
+def scoped_view(settings):
+    """Solo los valores que pertenecen al tema; el resto (fondo, widgets…) puede cambiar libremente."""
+    view = {}
+    for root, keys in SCOPE:
+        view[root] = {k: v for k, v in node(settings, root).items() if k in keys}
+    view['bar'] = {name: {k: v for k, v in value.items() if k in BAR_KEYS}
+                   for name, value in settings.get('bar', {}).items() if isinstance(value, dict)}
+    return view
+
+
+def settle_settings(expected_text, attempts=3):
+    """Noctalia puede guardar su estado en memoria (antiguo) justo después de una recarga,
+    por ejemplo al cambiar el fondo o la fuente de la paleta. Se comprueba y se reescribe."""
+    import time
+    path = HOME_DIR / NOCTALIA_STATE
+    expected = scoped_view(tomllib.loads(expected_text))
+    for _ in range(attempts):
+        time.sleep(SETTLE_DELAY)
+        try:
+            current = scoped_view(tomllib.loads(path.read_text()))
+        except (OSError, tomllib.TOMLDecodeError):
+            current = None
+        if current == expected:
+            return
+        atomic_write(path, merged_settings_text_keeping_runtime(expected_text))
+        runtime('config-reload')
+    raise RuntimeError('Noctalia restauró su configuración anterior y no conservó el tema.')
+
+
+def merged_settings_text_keeping_runtime(expected_text):
+    """Reaplica los valores del tema sobre el estado actual, sin perder cambios legítimos
+    que Noctalia acaba de hacer fuera del alcance del tema (fondo, historial…)."""
+    path = HOME_DIR / NOCTALIA_STATE
+    try:
+        settings = tomllib.loads(path.read_text())
+    except (OSError, tomllib.TOMLDecodeError):
+        return expected_text
+    # Lo que el tema no define se quita: Noctalia puede haber reescrito el valor del tema anterior.
+    expected = scoped_view(tomllib.loads(expected_text))
+    bars = expected.pop('bar')
+    if bars:
+        match_bars(settings, list(bars))
+    for name, values in bars.items():
+        target = settings['bar'][name]
+        for key in BAR_KEYS:
+            target.pop(key, None)
+        target.update(values)
+    for root, keys in SCOPE:
+        target = node(settings, root, create=True)
+        for key in keys:
+            target.pop(key, None)
+        target.update(expected[root])
+        drop_if_empty(settings, root)
+    return dump_settings(settings)
+
+
+def runtime(*args):
+    executable = HOME_DIR / '.local/bin/noctalia'
+    result = subprocess.run([str(executable), 'msg', *args], text=True, capture_output=True,
+                            timeout=15, env={**os.environ, 'XDG_CONFIG_HOME': str(HOME_DIR / '.config/niri-session')})
+    if result.returncode:
+        raise RuntimeError('Noctalia (' + args[0] + '): ' +
+                           (result.stderr.strip() or result.stdout.strip() or 'No respondió.'))
+    return result.stdout
+
+
+def connected_outputs():
+    try:
+        result = subprocess.run(['niri', 'msg', '--json', 'outputs'], text=True,
+                                capture_output=True, timeout=5)
+        if result.returncode == 0:
+            outputs = json.loads(result.stdout)
+            return {name for name, output in outputs.items()
+                    if output.get('current_mode') is not None}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    # Fallback for physical displays if compositor IPC is unavailable.
+    active = set()
+    for status in Path('/sys/class/drm').glob('card*-*/status'):
+        try:
+            if status.read_text().strip() == 'connected':
+                active.add(status.parent.name.partition('-')[2])
+        except OSError:
+            continue
+    if not active:
+        raise RuntimeError('No se pudieron consultar las pantallas activas. No se cambió el tema.')
+    return active
+
+
+def set_wallpapers(layout, connectors=None):
+    connectors = connected_outputs() if connectors is None else connectors
+    if layout.get('default'):
+        runtime('wallpaper-set', layout['default'])
+    for connector, path in layout.get('monitors', {}).items():
+        if connector in connectors:
+            runtime('wallpaper-set', connector, path)
+
+
+def transaction_path():
+    return STATE.parent / 'transaction.json'
+
+
+class apply_lock:
+    """Exclusión con el gancho ricing-adaptar-fondo: mientras se aplica o revierte un tema,
+    el gancho espera. Sus config-set hacen que Noctalia reescriba settings.toml desde su copia
+    en memoria y, a mitad de un cambio, mezclaban la configuración de los dos temas."""
+    def __enter__(self):
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        self.handle = (STATE.parent / 'apply.lock').open('a')
+        fcntl.flock(self.handle, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        fcntl.flock(self.handle, fcntl.LOCK_UN)
+        self.handle.close()
+
+
+HISTORY_KEEP = 15
+
+
+def archive_snapshot(pid, snapshot, reason):
+    """Copia de seguridad de un snapshot antes de sustituirlo (history/<id>/), para poder volver."""
+    import time
+    folder = STATE.parent / 'history' / pid
+    stamp = time.strftime('%Y%m%d-%H%M%S') + f'-{time.time_ns() % 10**6:06d}'
+    atomic_write(folder / f'{stamp}.json', json.dumps(
+        {'reason': reason, 'snapshot': snapshot}, ensure_ascii=False) + '\n')
+    for old in sorted(folder.glob('*.json'))[:-HISTORY_KEEP]:
+        old.unlink(missing_ok=True)
+
+
+def live_belongs_to(stored, live):
+    """El estado en vivo solo se guarda en el tema saliente si parece suyo. Los ganchos no se
+    editan desde Noctalia y difieren entre temas: si no coinciden, el estado en vivo es de otro
+    tema (cambio interrumpido o carrera) y sobrescribirlo destruiría el tema guardado."""
+    stored_hooks = stored.get('noctalia', {}).get('hooks')
+    if stored_hooks is None:
+        return True  # Snapshot anterior a guardar ganchos: sin referencia fiable.
+    def commands(hooks):
+        return {k: v for k, v in (hooks or {}).items() if v}  # [] equivale a ausente.
+    return commands(stored_hooks) == commands(live.get('noctalia', {}).get('hooks'))
+
+
+def pending_transaction():
+    """Cambio interrumpido (proceso o sesión cerrados a mitad), o None."""
+    path = transaction_path()
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text())
+        if data.get('version') == 1 and 'snapshot' in data:
+            return data
+    except (OSError, ValueError):
+        pass
+    return {'version': 1, 'invalid': True}
+
+
+def write_files(files):
+    for name, data in files.items():
+        if data is None:
+            (HOME_DIR / name).unlink(missing_ok=True)  # El tema no usa este archivo opcional.
+        else:
+            atomic_write(HOME_DIR / name, data)
+
+
+def write_style(snapshot):
+    files = snapshot.get('files', {})
+    if set(files) - set(STYLE_FILES):
+        raise ValueError('El tema contiene archivos fuera del alcance estético.')
+    write_files(files)
+    atomic_write(HOME_DIR / NOCTALIA_STATE, merged_settings(snapshot))
+
+
+def restore_transaction(catalog):
+    """Vuelve a la apariencia previa al cambio interrumpido. El catálogo en disco no cambió:
+    su guardado es el último paso de apply_profile."""
+    with apply_lock():
+        _restore_locked(catalog)
+
+
+def _restore_locked(catalog):
+    data = pending_transaction()
+    if data is None:
+        return
+    if data.get('invalid'):
+        raise ValueError('El registro del cambio interrumpido está dañado; se conserva para revisarlo.')
+    settings_path = HOME_DIR / NOCTALIA_STATE
+    if data.get('settings') is not None:
+        for name, text in data.get('files', {}).items():
+            if name not in STYLE_FILES:
+                raise ValueError('El registro contiene archivos fuera del alcance estético.')
+            if text is None:
+                (HOME_DIR / name).unlink(missing_ok=True)
+            else:
+                atomic_write(HOME_DIR / name, text)
+        atomic_write(settings_path, data['settings'])
+    else:
+        write_style(data['snapshot'])
+    runtime('config-reload')
+    set_wallpapers(data.get('wallpapers', {}), connected_outputs())
+    if catalog['active'] == data.get('target') and data.get('profile') in catalog['profiles']:
+        catalog['active'] = data['profile']  # Por si murió justo tras guardar el catálogo.
+        save_catalog(catalog)
+    transaction_path().unlink(missing_ok=True)
+
+
+def discard_transaction():
+    transaction_path().unlink(missing_ok=True)
+
+
+def apply_profile(catalog, pid):
+    profile = catalog['profiles'][pid]
+    if pid == catalog['active'] and not profile.get('colors_pending') and not profile.get('wallpaper_pending'):
+        return False  # Ya aplicado: evita recargar Noctalia y copiar fondos sin motivo.
+    snapshot = profile['snapshot']
+    files = snapshot.get('files', {})
+    if set(files) - set(STYLE_FILES):
+        raise ValueError('El tema contiene archivos fuera del alcance estético.')
+    layout = profile.get('wallpapers', {'default': profile.get('wallpaper', ''), 'monitors': {}})
+    connectors = connected_outputs()
+    active_paths = [path for name, path in layout.get('monitors', {}).items() if name in connectors]
+    for path in [layout.get('default'), *active_paths]:
+        if path and not Path(path).is_file():
+            raise ValueError('No está disponible el fondo del tema: ' + path)
+    settings_path = HOME_DIR / NOCTALIA_STATE
+    new_settings = merged_settings(snapshot)
+    # Validate staged Niri includes before touching active files.
+    niri_config = HOME_DIR / '.config/niri/config.kdl'
+    if niri_config.is_file():
+        with tempfile.TemporaryDirectory(prefix='ricing-theme-') as tmp:
+            directory = Path(tmp)
+            for name in NIRI_STAGED:
+                if name in files:
+                    (directory / Path(name).name).write_text(files[name])
+            def include(match):
+                path = Path(match.group(1))
+                staged = directory / path.name
+                if path.name in {Path(n).name for n in NIRI_STAGED} and staged.exists():
+                    path = staged
+                elif not path.is_absolute():
+                    path = niri_config.parent / path
+                return 'include ' + json.dumps(str(path))
+            config = directory / 'config.kdl'
+            config.write_text(re.sub(r'include\s+"([^"\n]+)"', include, niri_config.read_text()))
+            check = subprocess.run(['niri', 'validate', '--config', str(config)], text=True,
+                                   capture_output=True, timeout=10)
+            if check.returncode:
+                raise ValueError('La configuración de ventanas del tema no es válida. ' + check.stderr[-1200:])
+    runtime('status')  # Require a live shell before any mutation.
+    outgoing = catalog['active']
+    with apply_lock():
+        applied = _apply_locked(catalog, pid, profile, snapshot, files, layout, connectors,
+                                settings_path, new_settings)
+    if applied:
+        play_profile_sound(profile)
+        if outgoing != pid:
+            run_profile_hook(catalog['profiles'].get(outgoing, {}), 'al_salir', outgoing, pid)
+            run_profile_hook(profile, 'al_entrar', outgoing, pid)
+    return applied
+
+
+def run_profile_hook(profile, key, previous, current):
+    """Comando opcional del tema al entrar o salir (lista argv del catálogo, p. ej. Petra
+    enciende el asistente). Se lanza aparte: un gancho lento o fallido no afecta al tema."""
+    command = profile.get(key)
+    if not isinstance(command, list) or not command or not all(isinstance(x, str) for x in command):
+        return
+    env = dict(os.environ, RICING_TEMA_ANTERIOR=previous, RICING_TEMA_NUEVO=current)
+    try:
+        subprocess.Popen([os.path.expanduser(x) for x in command], env=env, start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as error:
+        notify('No se pudo ejecutar el gancho del tema: ' + str(error))
+
+
+def play_profile_sound(profile):
+    """Sonido opcional del tema («sound» en el catálogo); nunca bloquea ni falla la aplicación."""
+    sound = profile.get('sound')
+    if not sound or not Path(sound).is_file():
+        return
+    for player in ('pw-play', 'paplay'):
+        if shutil.which(player):
+            try:
+                subprocess.Popen([player, sound], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 start_new_session=True)
+            except OSError:
+                continue
+            return
+
+
+def _apply_locked(catalog, pid, profile, snapshot, files, layout, connectors, settings_path, new_settings):
+    old_catalog = copy.deepcopy(catalog)
+    previous_style = capture_style()
+    previous_wallpapers = wallpaper_layout()
+    old_files = {name: (HOME_DIR / name).read_text() if (HOME_DIR / name).exists() else None for name in files}
+    old_settings = settings_path.read_text() if settings_path.exists() else None
+    # Registro previo a cualquier escritura: si el proceso muere, el gestor ofrece restaurar.
+    atomic_write(transaction_path(), json.dumps({
+        'version': 1, 'profile': catalog['active'], 'target': pid, 'snapshot': previous_style,
+        'wallpapers': previous_wallpapers, 'files': old_files, 'settings': old_settings},
+        ensure_ascii=False, indent=2) + '\n')
+    try:
+        write_files(files)
+        atomic_write(settings_path, new_settings)
+        runtime('config-reload')
+        set_wallpapers(layout, connectors)
+        settle_settings(new_settings)
+        if pid != catalog['active']:
+            outgoing_id = catalog['active']
+            outgoing = catalog['profiles'][outgoing_id]
+            if not outgoing.get('colors_pending'):
+                stored = outgoing.get('snapshot', {})
+                if live_belongs_to(stored, previous_style):
+                    if stored and stored != previous_style:
+                        archive_snapshot(outgoing_id, stored, 'antes de guardar al salir')
+                    outgoing['snapshot'] = previous_style
+                else:
+                    archive_snapshot(outgoing_id, previous_style, 'estado en vivo ajeno, descartado')
+                    notify('El estado actual no correspondía a «' + outgoing.get('name', '') +
+                           '»; se conservó su versión guardada.')
+            if not outgoing.get('wallpaper_pending'):
+                saved_layout = owned_wallpaper_layout(previous_wallpapers)
+                outgoing.update(wallpaper=saved_layout['default'], wallpapers=saved_layout)
+        catalog['active'] = pid
+        profile['wallpaper_pending'] = False
+        profile['colors_pending'] = False
+        save_catalog(catalog)
+        discard_transaction()
+    except Exception as error:
+        for name, data in old_files.items():
+            if data is None:
+                (HOME_DIR / name).unlink(missing_ok=True)
+            else:
+                atomic_write(HOME_DIR / name, data)
+        if old_settings is not None:
+            atomic_write(settings_path, old_settings)
+        else:
+            settings_path.unlink(missing_ok=True)
+        catalog.clear()
+        catalog.update(old_catalog)
+        try:
+            runtime('config-reload')
+            set_wallpapers(previous_wallpapers, connected_outputs())
+            if old_settings is not None:
+                settle_settings(old_settings)  # La reversión también debe quedar asentada.
+        except Exception as rollback_error:
+            raise RuntimeError('Falló la aplicación: ' + str(error) +
+                               ' | También falló la recarga de recuperación: ' + str(rollback_error)) from error
+        discard_transaction()
+        raise RuntimeError('No se pudo aplicar; se restauró la configuración anterior. ' + str(error)) from error
+    clean_assets_quietly(catalog)
+    return True
+
+
+def notify(message):
+    try:
+        subprocess.run(['notify-send', 'Temas de escritorio', message], check=False, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        print(message, file=__import__('sys').stderr)
+
+
+def clean_command(confirm):
+    catalog = load_catalog()
+    result = clean_assets(catalog, apply=confirm)
+    size = sum(p.stat().st_size for p in result['unused'] if p.exists()) if not confirm else None
+    for path in result['unused']:
+        print(('MOVIDO   ' if confirm else 'SIN USO  ') + path.name)
+    for path in result['expired']:
+        print(('BORRADO  ' if confirm else 'CADUCADO ') + str(path.relative_to(STATE.parent)))
+    if not confirm:
+        print(f'{len(result["unused"])} copias sin uso ({(size or 0) // 2**20} MB). '
+              'Añade --confirmar para moverlas a trash/assets (se vacían a los 30 días).')
+
+
+def find_profile(catalog, name):
+    wanted = name.strip().casefold()
+    for pid, profile in catalog['profiles'].items():
+        if pid == name or profile.get('name', '').casefold() == wanted:
+            return pid
+    raise ValueError('No existe el tema: ' + name)
+
+
+def cli_command(args):
+    """Uso sin interfaz: --activo imprime id y nombre; --aplicar NOMBRE|ID aplica un tema."""
+    catalog = load_catalog()
+    if args[0] == '--activo':
+        print(catalog['active'] + '\t' + catalog['profiles'][catalog['active']].get('name', ''))
+        return 0
+    if len(args) < 2:
+        print('Uso: ricing-profiles --aplicar NOMBRE|ID', file=__import__('sys').stderr)
+        return 2
+    pending = pending_transaction()
+    if pending:
+        raise RuntimeError('Hay una aplicación interrumpida; abre el gestor (Super+P) para restaurarla.')
+    pid = find_profile(catalog, args[1])
+    applied = apply_profile(catalog, pid)
+    print(('APLICADO ' if applied else 'YA ACTIVO ') + catalog['profiles'][pid].get('name', pid))
+    return 0
+
+
+def main():
+    import runpy
+    import sys
+    cleaning = sys.argv[1:2] == ['--limpiar']
+    command = sys.argv[1:2] in (['--aplicar'], ['--activo'])
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    with (STATE.parent / 'selector.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if cleaning or command:
+                print('El gestor de temas está abierto; ciérralo antes de limpiar o aplicar.',
+                      file=sys.stderr)
+                sys.exit(75)
+            return
+        if cleaning:
+            clean_command('--confirmar' in sys.argv[2:])
+            return
+        if command:
+            sys.exit(cli_command(sys.argv[1:]))
+        ui = HOME_DIR / '.local/share/ricing-profiles/carousel.py'
+        runpy.run_path(str(ui))['run'](globals())
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as error:
+        import sys
+        if sys.argv[1:2] in (['--aplicar'], ['--activo']):
+            print(str(error), file=sys.stderr)
+            sys.exit(1)
+        notify('No se pudo abrir el gestor: ' + str(error))

@@ -1,0 +1,59 @@
+{
+  "applied": "Fondo de pantalla aplicado",
+  "apply_failed": "No se pudo aplicar el fondo de pantalla",
+  "applying": "Descargando…",
+  "category_anime": "Anime",
+  "category_general": "General",
+  "category_people": "Personas",
+  "clear_resolution": "Borrar",
+  "download_failed": "Error al descargar",
+  "empty": "No se encontraron fondos de pantalla.",
+  "error": "La solicitud falló",
+  "filter_aspect_ratio": "Proporción",
+  "filter_categories": "Categorías",
+  "filter_purity": "Contenido",
+  "filter_resolution": "Resolución",
+  "filter_sort": "Orden",
+  "loading": "Cargando fondos de pantalla…",
+  "page_jump_tooltip": "Ir a la página",
+  "purity_nsfw": "NSFW",
+  "purity_sfw": "SFW",
+  "purity_sketchy": "Dudoso",
+  "ratio_any": "Cualquiera",
+  "ratio_portrait": "Verticales",
+  "ratio_wide": "Anchos",
+  "resolution_height_placeholder": "Alto",
+  "resolution_mode_atleast": "Mínima",
+  "resolution_mode_exact": "Exacta",
+  "resolution_mode_label": "Modo",
+  "resolution_width_placeholder": "Ancho",
+  "search": "Buscar",
+  "search_placeholder": "Buscar etiquetas (p. ej. naturaleza, ciudad nocturna)",
+  "settings": {
+    "api_key": {
+      "description": "Clave API de Wallhaven opcional para límites más altos y acceso NSFW.",
+      "label": "Clave API"
+    },
+    "download_dir": {
+      "description": "Sustitución opcional para descargas a resolución completa. Vacío usa la carpeta de fondos de Noctalia.",
+      "label": "Directorio de descarga"
+    },
+    "glyph": {
+      "label": "Glifo de la barra"
+    }
+  },
+  "sort": {
+    "options": {
+      "date_added": "Fecha",
+      "favorites": "Favoritos",
+      "hot": "Popular",
+      "random": "Aleatorio",
+      "relevance": "Afinidad",
+      "toplist": "Top",
+      "views": "Vistas"
+    }
+  },
+  "sort_asc": "Ascendente",
+  "sort_desc": "Descendente",
+  "title": "Wallhaven"
+}

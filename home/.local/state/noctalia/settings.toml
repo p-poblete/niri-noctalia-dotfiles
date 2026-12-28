@@ -1,408 +1,522 @@
-config_version = 15
+config_version = 16
 
 [accessibility]
 ui_scale = 0.7500000037252903
 
 [backdrop]
-blur_intensity = 0.14999999664723873
+blur_intensity = 0.14999999105930328
 tint_intensity = 0.0
 
 [bar]
 order = [ "principal" ]
 
-    [bar.principal]
-    background_opacity = 0.89999997988343239
-    center = [ "clock", "cat", "Teclado", "widget" ]
-    contact_shadow = true
-    end = [
-        "bar_2",
-        "ocr",
-        "status",
-        "bar",
-        "media",
-        "notifications",
-        "bluetooth",
-        "network",
-        "battery",
-        "control-center",
-        "session"
-    ]
-    font_weight = 400
-    radius = 30
-    scale = 0.80000000447034836
-    show_on_workspace_switch = false
-    start = [ "launcher", "wallpaper", "workspaces", "group:g1", "wallhaven", "theme_mode", "toggle" ]
+[bar.principal]
+auto_hide = false
+background_opacity = 0.0
+border = "outline_variant"
+border_width = 0.0
+capsule = false
+capsule_thickness = 0.7200000286102295
+center = [  ]
+color = "on_surface"
+compositor_blur = false
+concave_edge_corners = false
+contact_shadow = false
+enabled = true
+end = [ "wallpaper", "workspaces", "wallhaven", "theme_mode", "toggle", "ocr_2", "cat", "Teclado", "widget", "pill", "widget_2", "bar_2", "ocr", "status", "bar", "media_mac", "notifications", "bluetooth", "network", "group:g1", "battery", "launcher", "control-center", "clock_mac" ]
+font_scale = 1.0
+font_weight = 500
+hover_highlight = true
+icon_color = "on_surface"
+margin_edge = 0
+margin_ends = 0
+margin_opposite_edge = 0
+padding = 10
+position = "top"
+radius = 0
+radius_bottom_left = 0
+radius_bottom_right = 0
+radius_top_left = 0
+radius_top_right = 0
+reserve_space = true
+scale = 0.8199999928474426
+shadow = false
+show_on_workspace_switch = false
+start = [ "session", "active_window_mac" ]
+thickness = 26
+widget_spacing = 6
 
-        [[bar.principal.capsule_group]]
-        accordion = false
-        accordion_direction = "end"
-        border_width = 1.0
-        enabled = true
-        fill = "surface_variant"
-        id = "g1"
-        members = [ "volume", "brightness" ]
-        opacity = 1.0
-        padding = 6.0
+[[bar.principal.capsule_group]]
+accordion = false
+accordion_direction = "end"
+border_width = 1.0
+enabled = true
+fill = "surface_container"
+id = "g1"
+members = [ "volume", "brightness" ]
+opacity = 1.0
+padding = 6.0
 
 [desktop_widgets]
+enabled = true
 schema_version = 2
-widget_order = [
-    "desktop-widget-0000000000000001",
-    "desktop-widget-0000000000000002",
-    "desktop-widget-0000000000000003",
-    "desktop-widget-0000000000000004",
-    "desktop-widget-0000000000000005"
-]
+widget_order = [ "desktop-widget-0000000000000001", "desktop-widget-0000000000000002", "desktop-widget-0000000000000003", "desktop-widget-0000000000000004", "desktop-widget-0000000000000005", "desktop-widget-0000000000000006", "desktop-widget-0000000000000007", "desktop-widget-0000000000000008" ]
 
-    [desktop_widgets.grid]
-    cell_size = 16
-    major_interval = 4
-    visible = true
+[desktop_widgets.grid]
+cell_size = 16
+major_interval = 4
+visible = true
 
-    [desktop_widgets.widget.desktop-widget-0000000000000001]
-    box_height = 96.0
-    box_width = 208.0
-    cx = 88.0
-    cy = 800.0
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = 0.0
-    type = "sysmon"
+[desktop_widgets.widget]
 
-        [desktop_widgets.widget.desktop-widget-0000000000000001.settings]
-        background = false
-        shadow = true
-        stat = "cpu_usage"
-        stat2 = "cpu_temp"
+[desktop_widgets.widget.desktop-widget-0000000000000001]
+box_height = 96.0
+box_width = 275.0
+cx = 157.5
+cy = 196.0
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "sysmon"
 
-    [desktop_widgets.widget.desktop-widget-0000000000000002]
-    box_height = 0.0
-    box_width = 0.0
-    cx = 76.5
-    cy = 704.0
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = 0.0
-    type = "weather"
+[desktop_widgets.widget.desktop-widget-0000000000000001.settings]
+background = true
+background_color = "#FFFFFF"
+background_opacity = 0.1
+background_padding = 14.0
+background_radius = 22.0
+font_family = "Inter Variable"
+shadow = false
+stat = "cpu_usage"
+stat2 = "cpu_temp"
 
-        [desktop_widgets.widget.desktop-widget-0000000000000002.settings]
-        background = false
-        color = "primary"
-        forecast_days = 1
-        show_forecast = true
+[desktop_widgets.widget.desktop-widget-0000000000000002]
+box_height = 0.0
+box_width = 0.0
+cx = 97.5999984741211
+cy = 87.5999984741211
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "weather"
 
-    [desktop_widgets.widget.desktop-widget-0000000000000003]
-    box_height = 192.0
-    box_width = 160.0
-    cx = 1472.0
-    cy = 75.138435363769531
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = 0.52359879016876221
-    type = "sticker"
+[desktop_widgets.widget.desktop-widget-0000000000000002.settings]
+background = true
+background_color = "#FFFFFF"
+background_opacity = 0.1
+background_padding = 14.0
+background_radius = 22.0
+color = "on_surface"
+font_family = "Inter Variable"
+forecast_days = 1
+show_forecast = true
+
+[desktop_widgets.widget.desktop-widget-0000000000000003]
+box_height = 192.0
+box_width = 160.0
+cx = 1472.0
+cy = 75.13843536376953
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.5235987901687622
+type = "sticker"
     enabled = false
 
-        [desktop_widgets.widget.desktop-widget-0000000000000003.settings]
-        background = false
-        image_path = ""
-        opacity = 1.0
+[desktop_widgets.widget.desktop-widget-0000000000000003.settings]
+background = false
+image_path = ""
+opacity = 1.0
 
-    [desktop_widgets.widget.desktop-widget-0000000000000004]
-    box_height = 144.0
-    box_width = 144.0
-    cx = 1440.0
-    cy = 198.27687072753906
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = -0.2617993950843811
-    type = "sticker"
+[desktop_widgets.widget.desktop-widget-0000000000000004]
+box_height = 144.0
+box_width = 144.0
+cx = 1440.0
+cy = 198.27687072753906
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = -0.2617993950843811
+type = "sticker"
     enabled = false
 
-        [desktop_widgets.widget.desktop-widget-0000000000000004.settings]
-        background = false
-        image_path = ""
-        opacity = 1.0
+[desktop_widgets.widget.desktop-widget-0000000000000004.settings]
+background = false
+image_path = ""
+opacity = 1.0
 
-    [desktop_widgets.widget.desktop-widget-0000000000000005]
-    box_height = 112.0
-    box_width = 768.0
-    cx = 768.0
-    cy = 808.0
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = 0.0
-    type = "audio_visualizer"
+[desktop_widgets.widget.desktop-widget-0000000000000005]
+box_height = 112.0
+box_width = 768.0
+cx = 768.0
+cy = 734.0
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "audio_visualizer"
 
-        [desktop_widgets.widget.desktop-widget-0000000000000005.settings]
-        background = false
-        bands = 32
-        centered = false
-        mirrored = false
-        show_when_idle = false
+[desktop_widgets.widget.desktop-widget-0000000000000005.settings]
+background = false
+bands = 32
+centered = false
+mirrored = false
+show_when_idle = false
+
+[desktop_widgets.widget.desktop-widget-0000000000000006]
+box_height = 94.0
+box_width = 94.0
+cx = 248.0
+cy = 87.0
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "clock"
+
+[desktop_widgets.widget.desktop-widget-0000000000000006.settings]
+background = true
+background_color = "#FFFFFF"
+background_opacity = 0.1
+background_padding = 14.0
+background_radius = 22.0
+circle = true
+clock_style = "analog"
+font_family = "Inter Variable"
+shadow = false
+show_seconds = true
+
+[desktop_widgets.widget.desktop-widget-0000000000000007]
+box_height = 0.0
+box_width = 0.0
+cx = 157.5
+cy = 415.0
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "calendar"
+
+[desktop_widgets.widget.desktop-widget-0000000000000007.settings]
+background = true
+background_color = "#FFFFFF"
+background_opacity = 0.1
+background_padding = 14.0
+background_radius = 22.0
+font_family = "Inter Variable"
+show_events = false
+show_week_numbers = false
+
+[desktop_widgets.widget.desktop-widget-0000000000000008]
+box_height = 109.0
+box_width = 275.0
+cx = 157.5
+cy = 640.5
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "media_player"
+
+[desktop_widgets.widget.desktop-widget-0000000000000008.settings]
+album_art_background = false
+background = true
+background_color = "#FFFFFF"
+background_opacity = 0.1
+background_padding = 14.0
+background_radius = 22.0
+font_family = "Inter Variable"
+hide_when_no_media = false
+layout = "horizontal"
+shadow = false
 
 [dock]
-active_scale = 0.90000001341104507
-auto_hide = true
-background_opacity = 0.99999997764825821
-border_width = 0.0
+active_opacity = 1.0
+active_scale = 1.0
+auto_hide = false
+background_opacity = 0.3799999952316284
+border = "outline_variant"
+border_width = 1.0
+compositor_blur = true
 concave_edge_corners = false
-cross_axis_padding = 4
+cross_axis_padding = 5
 enabled = true
-icon_size = 32
-inactive_opacity = 0.94999999999999996
-inactive_scale = 0.88
+icon_size = 44
+inactive_opacity = 1.0
+inactive_scale = 1.0
 item_spacing = 4
+launcher_position = "start"
+layer = "top"
 magnification = true
-magnification_scale = 1.4000000059604645
+magnification_scale = 1.25
 main_axis_padding = 8
-margin_edge = 8
-position = "left"
-radius = 20
-radius_bottom_left = 20
-radius_bottom_right = 20
-radius_top_left = 20
-radius_top_right = 20
-reserve_space = false
-shadow = false
+margin_edge = 6
+margin_ends = 0
+pinned = [ "org.gnome.Nautilus", "brave-browser", "Alacritty", "md.obsidian.Obsidian", "com.spotify.Client" ]
+position = "bottom"
+radius = 22
+radius_bottom_left = 22
+radius_bottom_right = 22
+radius_top_left = 22
+radius_top_right = 22
+reserve_space = true
+shadow = true
+show_dots = true
+show_instance_count = false
+show_running = true
 smart_auto_hide = false
 
 [lockscreen]
-blur_intensity = 0.34999999999999998
-tint_intensity = 0.20000000000000001
+blur_intensity = 0.3499999940395355
+blurred_desktop = false
+edge_smoothness = 0.30000001192092896
+tint_intensity = 0.07999999821186066
 transition = [ "fade" ]
-transition_duration = 650.0
+transition_duration = 450.0
+wallpaper = ""
 
 [lockscreen_widgets]
 enabled = true
 schema_version = 2
-widget_order = [
-    "ricing-lock-time@eDP-1",
-    "ricing-lock-date@eDP-1",
-    "ricing-lock-identity@eDP-1",
-    "lockscreen-login-box@eDP-1",
-    "ricing-lock-time@HDMI-A-1",
-    "ricing-lock-date@HDMI-A-1",
-    "ricing-lock-identity@HDMI-A-1",
-    "lockscreen-login-box@HDMI-A-1",
-    "lockscreen-widget-0000000000000001"
-]
+widget_order = [ "ricing-lock-time@eDP-1", "ricing-lock-date@eDP-1", "ricing-lock-identity@eDP-1", "lockscreen-login-box@eDP-1", "ricing-lock-time@HDMI-A-1", "ricing-lock-date@HDMI-A-1", "ricing-lock-identity@HDMI-A-1", "lockscreen-login-box@HDMI-A-1", "lockscreen-widget-0000000000000001" ]
 
-    [lockscreen_widgets.grid]
-    cell_size = 16
-    major_interval = 4
-    visible = true
+[lockscreen_widgets.grid]
+cell_size = 16
+major_interval = 4
+visible = true
 
-    [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1"]
-    box_height = 82.0
-    box_width = 720.0
-    cx = 1478.4000244140625
-    cy = 799.20001220703125
-    output = "HDMI-A-1"
-    placement_height = 1080.0
-    placement_width = 1920.0
-    rotation = 0.0
-    type = "login_box"
+[lockscreen_widgets.widget]
 
-        [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1".settings]
-        background_color = "surface"
-        background_opacity = 0.22
-        background_radius = 24.0
-        center_password_text = true
-        input_opacity = 0.32000000000000001
-        input_radius = 14.0
-        layout = "regular"
-        show_caps_lock = true
-        show_keyboard_layout = true
-        show_login_button = true
-        show_media = false
-        show_password_reveal = true
-        show_session_buttons = false
-        show_unlock_hint = true
-        show_weather = false
+[lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1"]
+box_height = 120.0
+box_width = 400.0
+cx = 960.0
+cy = 957.5
+enabled = true
+output = "HDMI-A-1"
+placement_height = 1080.0
+placement_width = 1920.0
+rotation = 0.0
+type = "login_box"
 
-    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
-    box_height = 128.0
-    box_width = 720.0
-    cx = 1168.0
-    cy = 786.239990234375
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = 0.0
-    type = "login_box"
+[lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1".settings]
+background = true
+background_color = "surface"
+background_opacity = 0.35
+background_radius = 26.0
+center_password_text = true
+input_opacity = 0.5
+input_radius = 18.0
+layout = "regular"
+show_caps_lock = true
+show_keyboard_layout = true
+show_login_button = true
+show_media = false
+show_password_reveal = true
+show_session_buttons = true
+show_unlock_hint = true
+show_weather = false
 
-        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
-        background_color = "surface_variant"
-        background_opacity = 0.0
-        background_radius = 0.0
-        center_password_text = false
-        input_opacity = 1.0
-        input_radius = 6.0
-        layout = "regular"
-        show_caps_lock = true
-        show_keyboard_layout = false
-        show_login_button = false
-        show_media = false
-        show_password_reveal = false
-        show_session_buttons = true
-        show_unlock_hint = false
-        show_weather = false
+[lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+box_height = 96.0
+box_width = 320.0
+cx = 768.0
+cy = 766.0
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "login_box"
 
-    [lockscreen_widgets.widget.lockscreen-widget-0000000000000001]
-    box_height = 0.0
-    box_width = 0.0
-    cx = 1389.25
-    cy = 77.760009765625
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = 0.0
-    type = "media_player"
+[lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+background = true
+background_color = "surface"
+background_opacity = 0.35
+background_radius = 26.0
+center_password_text = true
+input_opacity = 0.5
+input_radius = 18.0
+layout = "regular"
+show_caps_lock = true
+show_keyboard_layout = false
+show_login_button = false
+show_media = false
+show_password_reveal = false
+show_session_buttons = true
+show_unlock_hint = false
+show_weather = false
 
-        [lockscreen_widgets.widget.lockscreen-widget-0000000000000001.settings]
-        album_art_background = true
-        album_art_blur = 0
-        audio_visualizer = true
-        background = false
-        hide_when_no_media = true
-        layout = "horizontal"
-        shadow = false
+[lockscreen_widgets.widget.lockscreen-widget-0000000000000001]
+box_height = 0.0
+box_width = 0.0
+cx = 768.0
+cy = 348.0
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "media_player"
 
-    [lockscreen_widgets.widget."ricing-lock-date@HDMI-A-1"]
-    box_height = 28.0
-    box_width = 648.0
-    cx = 242.0
-    cy = 540.0
-    output = "HDMI-A-1"
-    placement_height = 1080.0
-    placement_width = 1920.0
-    rotation = 1.5707963705062866
-    type = "clock"
+[lockscreen_widgets.widget.lockscreen-widget-0000000000000001.settings]
+album_art_background = true
+album_art_blur = 0
+audio_visualizer = true
+background = false
+hide_when_no_media = true
+layout = "horizontal"
+shadow = false
 
-        [lockscreen_widgets.widget."ricing-lock-date@HDMI-A-1".settings]
-        background = false
-        center_text = true
-        clock_style = "digital"
-        color = "on_surface_variant"
-        font_family = "Ubuntu Sans"
-        format = "{:%A %d de %B}"
-        shadow = true
+[lockscreen_widgets.widget."ricing-lock-date@HDMI-A-1"]
+box_height = 42.5
+box_width = 575.0
+cx = 960.0
+cy = 147.5
+enabled = true
+output = "HDMI-A-1"
+placement_height = 1080.0
+placement_width = 1920.0
+rotation = 0.0
+type = "clock"
 
-    [lockscreen_widgets.widget."ricing-lock-date@eDP-1"]
-    box_height = 28.0
-    box_width = 518.4000244140625
-    cx = 190.00001525878906
-    cy = 432.0
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = 1.5707963705062866
-    type = "clock"
+[lockscreen_widgets.widget."ricing-lock-date@HDMI-A-1".settings]
+background = false
+center_text = true
+clock_style = "digital"
+color = "on_surface_variant"
+font_family = "Inter Variable"
+format = "{:%A, %d de %B}"
+shadow = true
 
-        [lockscreen_widgets.widget."ricing-lock-date@eDP-1".settings]
-        background = false
-        center_text = true
-        clock_style = "digital"
-        color = "on_surface"
-        font_family = "Ubuntu Mono"
-        format = "{:%A %d de %B}"
-        shadow = false
+[lockscreen_widgets.widget."ricing-lock-date@eDP-1"]
+box_height = 34.0
+box_width = 460.0
+cx = 768.0
+cy = 118.0
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "clock"
 
-    [lockscreen_widgets.widget."ricing-lock-identity@HDMI-A-1"]
-    box_height = 64.0
-    box_width = 420.0
-    cx = 1478.4000244140625
-    cy = 648.0
-    output = "HDMI-A-1"
-    placement_height = 1080.0
-    placement_width = 1920.0
-    rotation = 0.0
-    type = "label"
+[lockscreen_widgets.widget."ricing-lock-date@eDP-1".settings]
+background = false
+center_text = true
+clock_style = "digital"
+color = "on_surface"
+font_family = "Inter Variable"
+format = "{:%A, %d de %B}"
+shadow = true
 
-        [lockscreen_widgets.widget."ricing-lock-identity@HDMI-A-1".settings]
-        background = false
-        color = "on_surface"
-        description = "Sesión bloqueada"
-        font_family = "Ubuntu Sans"
-        opacity = 0.90000000000000002
-        shadow = true
-        title = "__USER__"
+[lockscreen_widgets.widget."ricing-lock-identity@HDMI-A-1"]
+box_height = 50.0
+box_width = 375.0
+cx = 960.0
+cy = 812.5
+enabled = true
+output = "HDMI-A-1"
+placement_height = 1080.0
+placement_width = 1920.0
+rotation = 0.0
+type = "label"
 
-    [lockscreen_widgets.widget."ricing-lock-identity@eDP-1"]
-    box_height = 48.0
-    box_width = 384.0
-    cx = 1440.0
-    cy = 698.239990234375
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = 0.0
-    type = "label"
+[lockscreen_widgets.widget."ricing-lock-identity@HDMI-A-1".settings]
+background = false
+color = "on_surface"
+description = "Sesión bloqueada"
+font_family = "Inter Variable"
+opacity = 0.9
+shadow = true
+title = "__USER__"
 
-        [lockscreen_widgets.widget."ricing-lock-identity@eDP-1".settings]
-        background = false
-        color = "on_surface"
-        description = ""
-        font_family = "Ubuntu Mono"
-        opacity = 1.0
-        shadow = false
-        title = "__USER__"
+[lockscreen_widgets.widget."ricing-lock-identity@eDP-1"]
+box_height = 40.0
+box_width = 300.0
+cx = 768.0
+cy = 650.0
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "label"
 
-    [lockscreen_widgets.widget."ricing-lock-time@HDMI-A-1"]
-    box_height = 200.0
-    box_width = 885.5999755859375
-    cx = 112.0
-    cy = 540.0
-    output = "HDMI-A-1"
-    placement_height = 1080.0
-    placement_width = 1920.0
-    rotation = 1.5707963705062866
-    type = "clock"
+[lockscreen_widgets.widget."ricing-lock-identity@eDP-1".settings]
+background = false
+color = "on_surface"
+description = ""
+font_family = "Inter Variable"
+opacity = 1.0
+shadow = false
+title = "__USER__"
 
-        [lockscreen_widgets.widget."ricing-lock-time@HDMI-A-1".settings]
-        background = false
-        center_text = true
-        clock_style = "digital"
-        color = "on_surface"
-        font_family = "Ubuntu Sans"
-        format = "{:%H:%M}"
-        shadow = true
+[lockscreen_widgets.widget."ricing-lock-time@HDMI-A-1"]
+box_height = 187.5
+box_width = 550.0
+cx = 960.0
+cy = 265.0
+enabled = true
+output = "HDMI-A-1"
+placement_height = 1080.0
+placement_width = 1920.0
+rotation = 0.0
+type = "clock"
 
-    [lockscreen_widgets.widget."ricing-lock-time@eDP-1"]
-    box_height = 190.08000183105469
-    box_width = 708.47998046875
-    cx = 107.04000091552734
-    cy = 432.0
-    output = "eDP-1"
-    placement_height = 864.0
-    placement_width = 1536.0
-    rotation = 1.5707963705062866
-    type = "clock"
+[lockscreen_widgets.widget."ricing-lock-time@HDMI-A-1".settings]
+background = false
+center_text = true
+clock_style = "digital"
+color = "on_surface"
+font_family = "Inter Variable"
+format = "{:%H:%M}"
+shadow = true
 
-        [lockscreen_widgets.widget."ricing-lock-time@eDP-1".settings]
-        background = false
-        center_text = true
-        clock_style = "digital"
-        color = "on_surface"
-        font_family = "Ubuntu Sans Mono"
-        format = "{:%H:%M}"
-        shadow = false
+[lockscreen_widgets.widget."ricing-lock-time@eDP-1"]
+box_height = 150.0
+box_width = 440.0
+cx = 768.0
+cy = 212.0
+enabled = true
+output = "eDP-1"
+placement_height = 864.0
+placement_width = 1536.0
+rotation = 0.0
+type = "clock"
+
+[lockscreen_widgets.widget."ricing-lock-time@eDP-1".settings]
+background = false
+center_text = true
+clock_style = "digital"
+color = "on_surface"
+font_family = "Inter Variable"
+format = "{:%H:%M}"
+shadow = true
 
 [notification]
-background_opacity = 0.81999999999999995
+background_opacity = 0.7200000286102295
+border = true
+border_width = 1.0
 collapse_on_dismiss = false
 enable_daemon = true
-offset_x = 20
-offset_y = 16
+offset_x = 12
+offset_y = 10
 position = "top_right"
-scale = 0.90000000000000002
+scale = 0.8999999761581421
 show_actions = true
 show_app_name = true
+width = 344
+
+[plugin_settings]
 
 [plugin_settings."noctalia/mpvpaper"]
 video_directory = "__HOME__/Vídeos"
@@ -416,63 +530,99 @@ codexbarPath = "__HOME__/.local/bin/codexbar"
 refreshIntervalSec = 60
 
 [plugins]
-enabled = [
-    "noctalia/mpvpaper",
-    "noctalia/wallhaven",
-    "noctalia/bongocat",
-    "fel/ocr",
-    "decksters-lab/palette-creator",
-    "icefish/phone-connect",
-    "thepunkoff/pomodoro",
-    "icefish/phone-operate",
-    "salemsayed/codexbar-meter"
-]
+enabled = [ "noctalia/mpvpaper", "noctalia/wallhaven", "noctalia/bongocat", "fel/ocr", "decksters-lab/palette-creator", "icefish/phone-connect", "thepunkoff/pomodoro", "icefish/phone-operate", "salemsayed/codexbar-meter", "nightwatch75/claude-cockpit", "jrohland/claudecode" ]
 
 [shell]
 app_icon_color = "primary"
 app_icon_colorize = false
-font_family = "Ubuntu Sans"
+corner_radius_scale = 1.2999999523162842
+font_family = "Inter Variable"
 lang = "es"
+polkit_agent = true
 settings_show_advanced = true
 
-    [shell.launcher]
-    compact = true
+[shell.launcher]
+app_grid = false
+categories = false
+category_icons_only = true
+compact = true
+default_view = "recent"
+layout = "simple"
+search_position = "top"
+show_icons = true
+show_navigation_labels = false
+show_session_button = true
+show_settings_button = true
+width = 900
 
-    [shell.panel]
-    clipboard_placement = "attached"
-    launcher_placement = "attached"
-    open_near_click_launcher = true
-    polkit_placement = "attached"
-    transparency_mode = "glass"
+[shell.panel]
+border_color = "outline_variant"
+border_width = 1.0
+borders = true
+clipboard_placement = "attached"
+clipboard_position = "center"
+control_center_placement = "attached"
+control_center_position = "auto"
+floating_layer = "overlay"
+floating_offset = 8
+launcher_placement = "floating"
+launcher_position = "center"
+list_item_background = false
+open_near_click_clipboard = false
+open_near_click_control_center = false
+open_near_click_launcher = false
+open_near_click_session = false
+open_near_click_wallpaper = false
+polkit_placement = "attached"
+polkit_position = "center"
+session_placement = "attached"
+session_position = "auto"
+shadow = true
+transparency_mode = "glass"
+wallpaper_placement = "attached"
+wallpaper_position = "auto"
+wallpaper_show_names = true
 
-    [shell.screen_corners]
-    enabled = true
+[shell.screen_corners]
+enabled = true
 
-    [shell.shadow]
-    direction = "center"
+[shell.shadow]
+direction = "center"
 
 [theme]
 builtin = "Tokyo-Night"
 community_palette = "spiderman"
+custom_palette = "ricing-manual"
 mode = "dark"
-source = "wallpaper"
+pure_black_dark = false
+source = "custom"
 wallpaper_scheme = "faithful"
 
-    [theme.templates]
-    builtin_ids = [ "alacritty", "gtk3", "gtk4", "niri" ]
-    community_ids = [ "obsidian", "vscode", "fuzzel" ]
+[theme.templates]
+builtin_ids = [ "alacritty", "gtk3", "gtk4", "niri" ]
+community_ids = [ "obsidian", "vscode", "fuzzel" ]
+
+[widget]
 
 [widget.Teclado]
 enabled = false
 type = "custom_button"
 
-    [widget.Teclado.actions]
-    left = "exec pkill -RTMIN wvkbd-mobintl || wvkbd-mobintl -L 300 --hidden"
+[widget.Teclado.actions]
+left = "exec pkill -RTMIN wvkbd-mobintl || wvkbd-mobintl -L 300 --hidden"
+
+[widget.active_window_mac]
+icon_size = 14.0
+max_length = 320.0
+min_length = 40.0
+title_scroll = "none"
+type = "active_window"
 
 [widget.bar]
 type = "icefish/phone-connect:bar"
 
 [widget.bar_2]
+enabled = false
 type = "salemsayed/codexbar-meter:bar"
 
 [widget.battery]
@@ -491,9 +641,22 @@ use_mpris_filter = true
 [widget.clock]
 format = "{:%d de %B, %H:%M}"
 
+[widget.clock_mac]
+format = "{:%a %d %b  %H:%M}"
+type = "clock"
+
 [widget.media]
 capsule = true
 hide_when_no_media = true
+
+[widget.media_mac]
+art_size = 14.0
+capsule = false
+hide_when_no_media = true
+max_length = 200.0
+min_length = 60.0
+title_scroll = "none"
+type = "media"
 
 [widget.mpvpaper]
 type = "noctalia/mpvpaper:mpvpaper"
@@ -507,6 +670,14 @@ hide_when_no_unread = true
 [widget.ocr]
 enabled = false
 type = "fel/ocr:ocr"
+
+[widget.ocr_2]
+type = "fel/ocr:ocr"
+
+[widget.pill]
+pill_metric = "both"
+pill_style = "ring_text"
+type = "jrohland/claudecode:pill"
 
 [widget.status]
 enabled = false
@@ -524,6 +695,11 @@ type = "noctalia/wallhaven:wallhaven"
 
 [widget.widget]
 type = "thepunkoff/pomodoro:widget"
+
+[widget.widget_2]
+enabled = false
+type = "nightwatch75/claude-cockpit:widget"
+
 [wallpaper]
 directory = "__HOME__/Imágenes"
 transition = ["fade"]

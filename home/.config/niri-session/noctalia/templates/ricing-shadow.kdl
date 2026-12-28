@@ -1,11 +1,11 @@
-// Sombra anterior con tinte del tema activo, sin borde.
+// macOS: sombra amplia y difusa; las ventanas inactivas se hunden un poco.
 layout {
     shadow {
         on
-        softness 15
-        spread 3
-        offset x=0 y=5
-        color "{{colors.primary.default.hex}}26"
-        inactive-color "{{colors.primary.default.hex}}26"
+        softness 40
+        spread 0
+        offset x=0 y=14
+        color "#00000066"
+        inactive-color "#0000002e"
     }
 }

@@ -1,1 +1,92 @@
 @import url("noctalia.css");
+@import url("ricing-material.css");
+@import url("file://__HOME__/.local/share/ricing-wayscriber/toolbar.css");
+/* BEGIN RICING PREMIUM · COLORES */
+/* Acabado único: todas las apps usan el color surface de Noctalia, como la terminal. Opaco:
+   el cristal lo pone niri por igual (ricing-windows.kdl). secondary_sidebar_bg_color (surface)
+   y overview_bg_color (surface_variant) son el origen y no se redefinen. */
+@define-color rg_base @secondary_sidebar_bg_color;
+@define-color rg_side mix(@secondary_sidebar_bg_color, @window_fg_color, 0.05);
+@define-color rg_alto @overview_bg_color;
+@define-color window_bg_color @rg_base;
+@define-color view_bg_color @rg_base;
+@define-color dialog_bg_color @rg_base;
+@define-color headerbar_bg_color @rg_base;
+@define-color headerbar_backdrop_color @rg_base;
+@define-color sidebar_bg_color @rg_side;
+@define-color sidebar_backdrop_color @rg_side;
+@define-color sidebar_border_color alpha(@window_fg_color, 0.06);
+/* rg_material (menús, tarjetas y vista previa) lo genera Noctalia en ricing-material.css. */
+@define-color popover_bg_color @rg_material;
+@define-color card_bg_color alpha(@window_fg_color, 0.06);
+/* END RICING PREMIUM · COLORES */
+/* BEGIN RICING PREMIUM · CONTROLES */
+headerbar {
+    background-image: none;
+    background-color: @headerbar_bg_color;
+    border: none;
+    box-shadow: inset 0 1px 0 alpha(@window_fg_color, 0.10);
+    min-height: 48px;
+    padding: 0 6px;
+}
+headerbar button:not(.close):not(.minimize):not(.maximize):not(.suggested-action):not(.destructive-action) { border-radius: 999px; }
+button.suggested-action {
+    background-image: linear-gradient(to bottom, alpha(@window_fg_color, 0.12), rgba(255,255,255,0));
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 alpha(@window_fg_color, 0.25);
+}
+entry {
+    border-radius: 10px;
+    background-color: alpha(@window_fg_color, 0.07);
+    box-shadow: inset 0 0 0 1px alpha(@window_fg_color, 0.07);
+}
+entry:focus-within { box-shadow: inset 0 0 0 2px alpha(@accent_bg_color, 0.75); }
+tooltip.background { border-radius: 9px; background-color: @rg_material; box-shadow: inset 0 0 0 1px alpha(@window_fg_color, 0.10); }
+scrollbar, scrollbar trough { background-color: transparent; border: none; }
+scrollbar slider { border-radius: 999px; background-color: alpha(@window_fg_color, 0.22); }
+scrollbar slider:hover { background-color: alpha(@window_fg_color, 0.40); }
+/* END RICING PREMIUM · CONTROLES */
+/* BEGIN RICING MACOS CONTROLS */
+headerbar windowcontrols button { background: none; border: none; box-shadow: none; padding: 0; margin: 0 3px; min-width: 13px; min-height: 13px; border-radius: 999px; }
+headerbar windowcontrols button.close image { color: transparent; background-color: #ff5f57; border: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); border-radius: 999px; min-width: 13px; min-height: 13px; padding: 0; }
+headerbar windowcontrols button.minimize image { color: transparent; background-color: #febc2e; border: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); border-radius: 999px; min-width: 13px; min-height: 13px; padding: 0; }
+headerbar windowcontrols button.maximize image { color: transparent; background-color: #28c840; border: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14); border-radius: 999px; min-width: 13px; min-height: 13px; padding: 0; }
+headerbar windowcontrols button:backdrop image { background-color: alpha(@window_fg_color, 0.18); }
+headerbar windowcontrols button:hover image { color: rgba(0,0,0,0.65); }
+/* END RICING MACOS CONTROLS */
+/* BEGIN RICING PREMIUM · GTK4 */
+popover > contents { background-color: @rg_material; border: 1px solid alpha(@window_fg_color, 0.10); border-radius: 15px; }
+popover.menu > contents { padding: 6px; }
+popover.menu modelbutton { border-radius: 8px; min-height: 28px; }
+popover.menu modelbutton:hover { background-color: @accent_bg_color; color: @accent_fg_color; }
+.navigation-sidebar > row { border-radius: 9px; }
+.navigation-sidebar > row:selected { background-color: alpha(@window_fg_color, 0.13); color: @accent_color; }
+gridview > child { border-radius: 12px; }
+gridview > child:selected { background-color: alpha(@accent_bg_color, 0.28); }
+/* END RICING PREMIUM · GTK4 */
+headerbar button.suggested-action, .dialog-action-area button, actionbar button { border-radius: 999px; }
+/* BEGIN RICING ARMONÍA */
+/* Lo mismo en todas las apps: selección y filas de barra lateral. */
+.navigation-sidebar > row:selected, placessidebar row:selected, gridview > child:selected, columnview row:selected, listview > row:selected { background-color: alpha(@accent_bg_color, 0.28); color: @window_fg_color; }
+placessidebar row, .navigation-sidebar > row { border-radius: 9px; margin: 1px 8px; min-height: 30px; }
+/* END RICING ARMONÍA */
+/* BEGIN RICING CRISTAL */
+/* El mismo cristal que los paneles (velo 0.55), sin borde en un solo plano. El desenfoque lo pone niri
+   (ricing-windows.kdl). Los diálogos y menús siguen opacos para no mezclarse con lo que tapan. */
+window.background {
+    background-color: alpha(@rg_base, 0.55);
+    background-image: none;
+    border-radius: 20px;
+    box-shadow: none;
+}
+window.background headerbar, window.background .top-bar, window.background .bottom-bar, window.background .sidebar-pane,
+window.background .content-pane, window.background .navigation-sidebar, window.background placessidebar,
+window.background .view, window.background gridview, window.background listview, window.background columnview,
+window.background scrolledwindow, window.background navigation-view-page {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+/* END RICING CRISTAL */

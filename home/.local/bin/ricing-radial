@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Abre Kando con la paleta actual de Noctalia exportada a Alacritty."""
+from pathlib import Path
+import json, os, tempfile, tomllib
+h=Path.home()
+cfg=h/'.config/niri-session/kando/config.json'
+try:
+    colors=tomllib.loads((h/'.config/niri-session/alacritty/themes/noctalia.toml').read_text())['colors']
+    data=json.loads(cfg.read_text())
+    theme={'background-color':colors['primary']['background'], 'text-color':colors['primary']['foreground'], 'border-color':colors['normal']['blue'], 'hover-color':colors['normal']['blue'], 'wedge-color':'rgba(128,128,128,0.12)', 'wedge-highlight-color':'rgba(128,128,128,0.22)'}
+    palette=dict(data.get('menuThemeColors', {}))
+    palette['default']=theme
+    # La plantilla nativa de Alacritty asigna primary a vi_mode_cursor.cursor.
+    accent=colors['vi_mode_cursor']['cursor'].lstrip('#')
+    rgb=tuple(int(accent[i:i+2],16) for i in (0,2,4))
+    def rgba(alpha):
+        return f'rgba({rgb[0]}, {rgb[1]}, {rgb[2]}, {alpha})'
+    neon=dict(palette.get('neon-lights', {}))
+    neon.update({'glow-color':rgba(0.75), 'connector-color':rgba(0.75),
+                 'separator-color':rgba(0.2), 'wedge-color':rgba(0.1)})
+    palette['neon-lights']=neon
+    if data.get('menuThemeColors')!=palette:
+        data['menuThemeColors']=palette
+        fd,name=tempfile.mkstemp(dir=cfg.parent,prefix='.palette-')
+        with os.fdopen(fd,'w') as f:json.dump(data,f,ensure_ascii=False,indent=2)
+        os.replace(name,cfg)
+except (OSError,KeyError,ValueError):
+    pass
+args=['--config-dir',str(cfg.parent),'--ozone-platform=wayland']
+if len(os.sys.argv)>1:args+=os.sys.argv[1:]
+else:args+=['--menu','Escritorio']
+os.execv(str(h/'.local/opt/kando/Kando-linux-x64/kando'),['kando']+args)

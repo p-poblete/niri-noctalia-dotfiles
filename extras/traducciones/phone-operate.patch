@@ -1,0 +1,87 @@
+Subdirectorios comunes: phone-operate/lib y phone-operate/lib
+diff -u -x translations phone-operate/panel.luau phone-operate/panel.luau
+--- phone-operate/panel.luau	2026-12-14 00:30:20.619412518 -0500
++++ phone-operate/panel.luau	2026-12-14 00:35:50.475586831 -0500
+@@ -415,11 +415,11 @@
+ 		table.insert(children, ui.row({ gap = 4, align = "center" }, {
+ 			mkInput({ key = "pair-port-input", placeholder = tr("panel.pair_port_placeholder", "Pair port"),
+ 				value = castPort, fontSize = 13, flexGrow = 1,
+-				tooltip = tr("panel.pair_port_placeholder", "Pair port") .. " (5 digits)",
++				tooltip = tr("panel.pair_port_placeholder", "Pair port"),
+ 				onChange = function(v) castPort = v end, onSubmit = doPair }),
+ 			mkInput({ key = "pair-debug-input", placeholder = tr("panel.debug_port_placeholder", "Debug port"),
+ 				value = castDebugPort, fontSize = 13, width = 120,
+-				tooltip = tr("panel.debug_port_placeholder", "Debug port") .. " (5 digits)",
++				tooltip = tr("panel.debug_port_placeholder", "Debug port"),
+ 				onChange = function(v) castDebugPort = v end, onSubmit = doPair }),
+ 			mkInput({ key = "pair-code-input", placeholder = "PIN", value = castCode,
+ 				fontSize = 13, width = 80,
+@@ -449,17 +449,17 @@
+ 
+ 	table.insert(children, ui.row({ gap = 8, align = "center" }, {
+ 		ui.column({ gap = 6, flexGrow = 1, minWidth = 0 }, rows),
+-		ui.column({ gap = 6, width = 105 }, {
++		ui.column({ gap = 6, width = 124 }, {
+ 			ui.button({ key = "rec-tog", glyph = "circle", text = tr("panel.record", "Record"),
+-				variant = params.record and "secondary" or "ghost", controlSize = "sm", width = 105, selected = params.record == true,
++				variant = params.record and "secondary" or "ghost", controlSize = "sm", width = 124, selected = params.record == true,
+ 				tooltip = tr("panel.record_desc", "Record the mirror to a file"),
+ 				onClick = function() params.record = not params.record; commit(true); render() end }),
+ 			ui.button({ key = "scr-off", glyph = "device-mobile-off", text = tr("panel.turn_screen_off", "Screen Off"),
+-				variant = params.turn_screen_off and "secondary" or "ghost", controlSize = "sm", width = 105, selected = params.turn_screen_off == true,
++				variant = params.turn_screen_off and "secondary" or "ghost", controlSize = "sm", width = 124, selected = params.turn_screen_off == true,
+ 				tooltip = tr("panel.turn_screen_off_desc", "Phone screen off while mirroring"),
+ 				onClick = function() params.turn_screen_off = not params.turn_screen_off; commit(true); render() end }),
+ 			ui.button({ key = "cast-btn", text = casting and tr("action.stop", "Stop") or tr("action.cast", "Cast"),
+-				glyph = casting and "player-stop" or "player-play", variant = casting and "destructive" or "primary", controlSize = "sm", width = 105,
++				glyph = casting and "player-stop" or "player-play", variant = casting and "destructive" or "primary", controlSize = "sm", width = 124,
+ 				tooltip = casting and tr("action.stop", "Stop") or tr("action.cast", "Cast"),
+ 				onClick = function() if casting then sendCmd({ op = "stop_cast", device = adbId }) else startCast() end end }),
+ 		}),
+diff -u -x translations phone-operate/plugin.toml phone-operate/plugin.toml
+--- phone-operate/plugin.toml	2026-12-14 00:30:20.619531800 -0500
++++ phone-operate/plugin.toml	2026-12-14 00:31:02.920075584 -0500
+@@ -62,6 +62,7 @@
+ default = "en"
+ options = [
+   { value = "en", label_key = "settings.language.en" },
++  { value = "es", label_key = "settings.language.es" },
+   { value = "zh-Hans", label_key = "settings.language.zh-hans" },
+ ]
+ 
+diff -u -x translations phone-operate/service.luau phone-operate/service.luau
+--- phone-operate/service.luau	2026-12-14 00:30:20.619791778 -0500
++++ phone-operate/service.luau	2026-12-14 00:49:57.890640302 -0500
+@@ -540,7 +540,7 @@
+ 		end
+ 		noctalia.removeFile(pendingPick.path)
+ 		pendingPick = nil
+-	elseif os.time() - pendingPick.started > 120 then
++	elseif os.time() - pendingPick.started > 3600 then
+ 		noctalia.removeFile(pendingPick.path)
+ 		pendingPick = nil
+ 	end
+@@ -722,7 +722,10 @@
+ 			noctalia.notifyError(t("error.pick_in_progress"))
+ 		else
+ 			local picker
+-			if noctalia.commandExists("kdialog") then
++			if noctalia.commandExists("ricing-elegir-archivo") then
++				-- El selector de la sesión, el mismo que usa el navegador.
++				picker = "ricing-elegir-archivo" .. (op == "pick_image" and " --imagenes" or "")
++			elseif noctalia.commandExists("kdialog") then
+ 				picker = "kdialog --getopenfilename ~ ''"
+ 			elseif noctalia.commandExists("zenity") then
+ 				picker = "zenity --file-selection"
+@@ -738,7 +741,9 @@
+ 				purpose = (op == "pick_share") and "share" or "image",
+ 			}
+ 			noctalia.removeFile(tmp)
+-			noctalia.runAsync(picker .. " > " .. shellQuote(tmp) .. " 2>/dev/null &")
++			-- Al cancelar se escribe una línea vacía, para que pollPendingPick libere la espera.
++			noctalia.runAsync("(" .. picker .. " || echo) > " .. shellQuote(tmp) .. " 2>/dev/null &")
++			noctalia.setUpdateInterval(1000)
+ 		end
+ 	elseif op == "pair" then
+ 		mutating(function(cb) gdbusDeviceMethod(dev, "requestPairing", cb) end)
+Subdirectorios comunes: phone-operate/tests y phone-operate/tests

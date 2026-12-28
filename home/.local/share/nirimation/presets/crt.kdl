@@ -1,0 +1,74 @@
+// Variante local: encendido y apagado de monitor CRT (Base, 2026-11-13).
+// Apertura: una línea brillante se extiende en horizontal y la imagen se despliega en
+// vertical desde ella, con separación RGB y líneas de escaneo que se desvanecen.
+// Cierre: la imagen se colapsa en una línea, la línea en un punto y se apaga.
+// Esquinas redondeadas de 16 px (como las ventanas de Base) durante todo el efecto.
+animations {
+    window-open {
+        duration-ms 380
+        curve "linear"
+        custom-shader r"
+            vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+                float t = clamp(niri_clamped_progress, 0.0, 1.0);
+                float hx = 0.5 * smoothstep(0.0, 0.32, t);
+                float o = clamp((t - 0.28) / 0.72, 0.0, 1.0);
+                float v = 1.0 - pow(1.0 - o, 3.0);
+                float hy = max(1.5 / size_geo.y, 0.5 * v);
+                vec2 c = coords_geo.xy;
+                if (abs(c.x - 0.5) > hx || abs(c.y - 0.5) > hy)
+                    return vec4(0.0);
+                vec2 px = c * size_geo.xy;
+                float r = min(16.0, 0.5 * min(size_geo.x, size_geo.y));
+                vec2 q = abs(px - 0.5 * size_geo.xy) - (0.5 * size_geo.xy - vec2(r));
+                float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+                float mask = clamp(0.5 - d, 0.0, 1.0);
+                if (mask <= 0.0)
+                    return vec4(0.0);
+                vec2 uv = vec2(c.x, 0.5 + (c.y - 0.5) * (0.5 / hy));
+                float glow = 1.0 - v;
+                float off = 0.008 * glow + 0.002 * (1.0 - t);
+                vec4 g = texture2D(niri_tex, (niri_geo_to_tex * vec3(uv, 1.0)).st);
+                vec4 rr = texture2D(niri_tex, (niri_geo_to_tex * vec3(uv + vec2(off, 0.0), 1.0)).st);
+                vec4 bb = texture2D(niri_tex, (niri_geo_to_tex * vec3(uv - vec2(off, 0.0), 1.0)).st);
+                vec4 col = vec4(rr.r, g.g, bb.b, g.a);
+                col = mix(col, vec4(1.0, 0.97, 0.92, 1.0) * 0.9, 0.7 * glow * glow);
+                float scan = 0.82 + 0.18 * sin(px.y * 3.14159);
+                col.rgb *= mix(1.0, scan, 0.8 * (1.0 - t));
+                return col * (mask * smoothstep(0.0, 0.10, t));
+            }
+        "
+    }
+    window-close {
+        duration-ms 280
+        curve "linear"
+        custom-shader r"
+            vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                float t = clamp(niri_clamped_progress, 0.0, 1.0);
+                float v = 1.0 - smoothstep(0.0, 0.6, t);
+                float hy = max(1.5 / size_geo.y, 0.5 * v);
+                float hx = max(1.5 / size_geo.x, 0.5 * (1.0 - smoothstep(0.58, 0.92, t)));
+                vec2 c = coords_geo.xy;
+                if (abs(c.x - 0.5) > hx || abs(c.y - 0.5) > hy)
+                    return vec4(0.0);
+                vec2 px = c * size_geo.xy;
+                float r = min(16.0, 0.5 * min(size_geo.x, size_geo.y));
+                vec2 q = abs(px - 0.5 * size_geo.xy) - (0.5 * size_geo.xy - vec2(r));
+                float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+                float mask = max(clamp(0.5 - d, 0.0, 1.0), 1.0 - v);
+                if (mask <= 0.0)
+                    return vec4(0.0);
+                vec2 uv = vec2(c.x, 0.5 + (c.y - 0.5) * (0.5 / hy));
+                float glow = 1.0 - v;
+                float off = 0.010 * glow;
+                vec4 g = texture2D(niri_tex, (niri_geo_to_tex * vec3(uv, 1.0)).st);
+                vec4 rr = texture2D(niri_tex, (niri_geo_to_tex * vec3(uv + vec2(off, 0.0), 1.0)).st);
+                vec4 bb = texture2D(niri_tex, (niri_geo_to_tex * vec3(uv - vec2(off, 0.0), 1.0)).st);
+                vec4 col = vec4(rr.r, g.g, bb.b, g.a);
+                col = mix(col, vec4(1.0, 0.97, 0.92, 1.0) * 0.9, 0.75 * glow * glow);
+                float scan = 0.82 + 0.18 * sin(px.y * 3.14159);
+                col.rgb *= mix(1.0, scan, 0.8 * t);
+                return col * (mask * (1.0 - smoothstep(0.86, 1.0, t)));
+            }
+        "
+    }
+}

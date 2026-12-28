@@ -1,0 +1,13 @@
+{
+    "colorscheme": "simple",
+    "mouse": true,
+    "ruler": true,
+    "keymenu": true,
+    "softwrap": true,
+    "tabsize": 4,
+    "tabstospaces": true,
+    "autoindent": true,
+    "savecursor": true,
+    "clipboard": "external",
+    "autosave": 0
+}

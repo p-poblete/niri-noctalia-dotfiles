@@ -1,0 +1,88 @@
+// Mismo fondo que el inicio de sesión (#0e0e10), para que no haya salto.
+Window.SetBackgroundTopColor(0.055, 0.055, 0.063);
+Window.SetBackgroundBottomColor(0.055, 0.055, 0.063);
+
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() / 2;
+
+fun centrado(imagen, y, z) {
+  s = Sprite(imagen);
+  s.SetPosition(cx - imagen.GetWidth() / 2, y, z);
+  return s;
+}
+
+logo.img = Image("anillo.png");
+logo.s = centrado(logo.img, cy - logo.img.GetHeight() / 2 - 20, 10);
+logo.s.SetOpacity(0);
+
+pista.img = Image("pista.png");
+pista.y = cy + 90;
+pista.s = centrado(pista.img, pista.y, 10);
+pista.s.SetOpacity(0);
+
+barra.img = Image("barra.png");
+barra.s = Sprite();
+barra.s.SetPosition(cx - barra.img.GetWidth() / 2, pista.y, 11);
+barra.ancho = 0;
+barra.meta = 0;
+
+opacidad = 0;
+clave_visible = 0;
+
+fun refrescar() {
+  if (opacidad < 1) opacidad += 0.04;
+  if (opacidad > 1) opacidad = 1;
+  logo.s.SetOpacity(opacidad);
+  if (clave_visible) return;
+  pista.s.SetOpacity(opacidad);
+  barra.ancho += (barra.meta - barra.ancho) * 0.08;
+  w = Math.Int(barra.img.GetWidth() * barra.ancho);
+  if (w >= 4) {
+    barra.s.SetImage(barra.img.Crop(0, 0, w, barra.img.GetHeight()));
+    barra.s.SetOpacity(opacidad);
+  }
+}
+Plymouth.SetRefreshFunction(refrescar);
+
+fun progreso(duracion, avance) {
+  if (avance > 1) avance = 1;
+  if (avance > barra.meta) barra.meta = avance;
+}
+Plymouth.SetBootProgressFunction(progreso);
+
+// Avisos (comprobación de disco) y contraseña de disco cifrado.
+aviso.s = Sprite();
+fun mensaje(texto) {
+  aviso.img = Image.Text(texto, 0.63, 0.63, 0.65, 1, "Ubuntu 12");
+  aviso.s.SetImage(aviso.img);
+  aviso.s.SetPosition(cx - aviso.img.GetWidth() / 2, cy + 170, 12);
+}
+fun ocultar_mensaje(texto) { aviso.s.SetImage(Image.Text("", 1, 1, 1)); }
+Plymouth.SetMessageFunction(mensaje);
+Plymouth.SetHideMessageFunction(ocultar_mensaje);
+
+clave.s = Sprite();
+fun pedir_clave(texto, puntos) {
+  clave_visible = 1;
+  pista.s.SetOpacity(0);
+  barra.s.SetOpacity(0);
+  mensaje(texto);
+  linea = "";
+  for (i = 0; i < puntos; i++) linea += "•";
+  clave.img = Image.Text(linea, 1, 1, 1, 1, "Ubuntu 18");
+  clave.s.SetImage(clave.img);
+  clave.s.SetPosition(cx - clave.img.GetWidth() / 2, pista.y, 12);
+}
+Plymouth.SetDisplayPasswordFunction(pedir_clave);
+
+fun normal() {
+  if (clave_visible) {
+    clave_visible = 0;
+    clave.s.SetImage(Image.Text("", 1, 1, 1));
+    ocultar_mensaje("");
+  }
+}
+Plymouth.SetDisplayNormalFunction(normal);
+
+fun salir() { barra.meta = 1; }
+Plymouth.SetQuitFunction(salir);

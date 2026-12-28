@@ -1,0 +1,4 @@
+{
+  "settings.sonidos.label": "Sounds",
+  "settings.sonidos.description": "Soft clicks for the orb and the player buttons. The theme entry sound is removed by deleting the profile's sound key."
+}

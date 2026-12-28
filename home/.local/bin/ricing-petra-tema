@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Tema Petra automático (asistente P.E.T.R.A.): «entrar» guarda el tema actual y aplica Petra;
+# «salir» vuelve al tema guardado, solo si Petra sigue activo (respeta cambios manuales).
+set -uo pipefail
+TEMA="${RICING_PETRA_TEMA:-Petra}"
+estado="${XDG_STATE_HOME:-$HOME/.local/state}/ricing-profiles"
+previo="$estado/petra-previo"
+mkdir -p "$estado"
+exec 9>"$estado/petra-tema.lock"
+flock -w 30 9 || exit 0
+# Dos pulsaciones seguidas lanzan «entrar» y «salir» casi a la vez y el flock no garantiza el orden:
+# solo se hace lo que coincide con el último estado pedido por el usuario.
+deseado=$(cat "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/petra-deseado" 2>/dev/null || true)
+[[ "${1:-}" == entrar && "$deseado" == apagado ]] && exit 0
+[[ "${1:-}" == salir && "$deseado" == encendido ]] && exit 0
+
+activo() { ricing-profiles --activo 2>/dev/null | tail -n1; }
+aviso() { notify-send -a "Temas de escritorio" "Tema Petra" "$1" 2>/dev/null || true; }
+aplicar() {
+    local salida
+    if ! salida=$(ricing-profiles --aplicar "$1" 2>&1 >/dev/null); then
+        aviso "No se pudo cambiar a «$1»: ${salida:0:200}"
+        return 1
+    fi
+}
+
+case "${1:-}" in
+    entrar)
+        linea=$(activo) || exit 1
+        id=${linea%%$'\t'*}; nombre=${linea#*$'\t'}
+        [[ "${nombre,,}" == "${TEMA,,}" ]] && exit 0
+        printf '%s\n' "$id" > "$previo"
+        aplicar "$TEMA" || rm -f "$previo"
+        ;;
+    salir)
+        [[ -s "$previo" ]] || exit 0
+        linea=$(activo) || exit 1
+        nombre=${linea#*$'\t'}
+        if [[ "${nombre,,}" == "${TEMA,,}" ]]; then
+            aplicar "$(cat "$previo")" && rm -f "$previo"
+        else
+            rm -f "$previo"  # El usuario cambió de tema a mano mientras Petra estaba activo.
+        fi
+        ;;
+    *)
+        echo "Uso: ricing-petra-tema entrar|salir" >&2
+        exit 2
+        ;;
+esac

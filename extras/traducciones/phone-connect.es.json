@@ -1,0 +1,150 @@
+{
+  "action": {
+    "accept": "Aceptar",
+    "browse": "Explorar",
+    "clipboard": "Portapapeles",
+    "pair": "Vincular",
+    "ping": "Ping",
+    "refresh": "Actualizar",
+    "reject": "Rechazar",
+    "ring": "Sonar",
+    "share": "Compartir",
+    "sms": "SMS",
+    "switch": "Cambiar dispositivo",
+    "unpair": "Desvincular"
+  },
+  "error": {
+    "accept_failed": "No se pudo aceptar la vinculación",
+    "browse_failed": "No se pudo explorar el dispositivo",
+    "cli_failed": "El comando falló",
+    "clipboard_failed": "No se pudo enviar el portapapeles",
+    "no_backend": "Sin servicio",
+    "pairing_failed": "No se pudo vincular",
+    "pick_failed": "No se pudo abrir el selector de archivos",
+    "pick_in_progress": "Ya hay un selector de archivos abierto",
+    "ping_failed": "No se pudo enviar el ping",
+    "reject_failed": "No se pudo rechazar la vinculación",
+    "ring_failed": "No se pudo hacer sonar el dispositivo",
+    "share_failed": "No se pudo compartir",
+    "unpair_failed": "No se pudo desvincular"
+  },
+  "media": {
+    "mute": "Silenciar",
+    "next": "Siguiente",
+    "pause": "Pausar",
+    "play": "Reproducir",
+    "previous": "Anterior",
+    "stop": "Detener",
+    "unmute": "Activar sonido"
+  },
+  "notify": {
+    "clipboard_sent": "Portapapeles enviado",
+    "file_shared": "Enviando el archivo al dispositivo…",
+    "opening_browser": "Abriendo el explorador de archivos…",
+    "paired": "Dispositivo vinculado",
+    "pairing_sent": "Solicitud de vinculación enviada",
+    "ping_sent": "Ping enviado a {name}",
+    "ringing": "Haciendo sonar {name}…",
+    "sms_sent": "SMS enviado",
+    "unpaired": "Dispositivo desvinculado"
+  },
+  "panel": {
+    "battery": "Batería",
+    "close": "Cerrar",
+    "devices_connected": "{connected} conectados",
+    "empty": "No hay dispositivos. Vincula uno en KDE Connect.",
+    "image_path": "Imagen propia",
+    "network": "Red",
+    "no_media": "Nada en reproducción",
+    "no_recent_images": "No hay imágenes recientes",
+    "now_playing": "Reproduciendo",
+    "paired": "Vinculado",
+    "pairing": "Vinculación",
+    "recent_images": "Imágenes recientes",
+    "sms": "Enviar SMS",
+    "sms_dest": "Número de teléfono",
+    "sms_msg": "Mensaje",
+    "sms_send": "Enviar",
+    "title": "Teléfono",
+    "type": "Tipo",
+    "unknown": "desconocido",
+    "unpaired": "Sin vincular"
+  },
+  "settings": {
+    "battery_display": {
+      "description": "Elige si la barra muestra el icono de batería, el porcentaje, ambos o ninguno.",
+      "hidden": "Oculta",
+      "icon": "Solo icono",
+      "icon_and_percent": "Icono y porcentaje",
+      "label": "Batería",
+      "percent": "Solo porcentaje"
+    },
+    "custom_image": {
+      "description": "Imagen propia para el dispositivo seleccionado. Vacío usa el icono predeterminado.",
+      "label": "Imagen del dispositivo"
+    },
+    "device_alias": {
+      "description": "Nombre visible del dispositivo seleccionado.",
+      "label": "Alias del dispositivo"
+    },
+    "enable_charging_animation": {
+      "description": "Resalta el widget de la barra mientras el dispositivo se carga.",
+      "label": "Resaltar al cargar"
+    },
+    "enable_clipboard_action": {
+      "description": "Muestra un acceso rápido para enviar el portapapeles al dispositivo.",
+      "label": "Mostrar portapapeles"
+    },
+    "language": {
+      "description": "Idioma de los textos",
+      "en": "English",
+      "es": "Español",
+      "label": "Idioma",
+      "zh-hans": "简体中文",
+      "zh_hans": "简体中文"
+    },
+    "max_recent_images": {
+      "description": "Número de imágenes recientes que se muestran.",
+      "label": "Máximo de imágenes recientes"
+    },
+    "migrated": {
+      "description": "Se editan en el panel: pulsa la imagen del dispositivo para cambiarla y su nombre para renombrarlo. Se guarda por dispositivo.",
+      "label": "Imagen y nombre del dispositivo"
+    },
+    "panel_placement": {
+      "attached": "Unido a la barra",
+      "description": "Cómo se abre el panel de detalles: unido a la barra o flotante.",
+      "floating": "Flotante (centro)",
+      "label": "Posición del panel",
+      "widget": "Bajo el widget (flotante)"
+    },
+    "scan_subdirectories": {
+      "description": "Busca también en las subcarpetas de las imágenes recientes.",
+      "label": "Incluir subcarpetas"
+    },
+    "show_device_name": {
+      "description": "Muestra en la barra el nombre o alias del dispositivo.",
+      "label": "Mostrar el nombre"
+    },
+    "show_device_placeholder": {
+      "description": "Muestra el dibujo del dispositivo en el panel de detalles.",
+      "label": "Mostrar el dibujo del dispositivo"
+    },
+    "show_ongoing_media": {
+      "description": "Muestra lo que se reproduce en el teléfono.",
+      "label": "Mostrar la reproducción"
+    },
+    "state_update_interval": {
+      "description": "Segundos entre actualizaciones automáticas. Con 0 se desactivan.",
+      "label": "Intervalo de actualización"
+    }
+  },
+  "status": {
+    "connected": "Conectado",
+    "no_backend": "KDE Connect no está activo",
+    "no_devices": "Sin dispositivos",
+    "not_paired": "Sin vincular",
+    "offline": "Sin red",
+    "unavailable": "No disponible"
+  }
+}

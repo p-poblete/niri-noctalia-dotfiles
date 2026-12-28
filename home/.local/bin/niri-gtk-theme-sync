@@ -1,38 +1,239 @@
 #!/usr/bin/python3
 """Notify GTK settings clients after Noctalia writes its palette."""
+import configparser
 import hashlib
+import json
 import os
 from pathlib import Path
+import re
+import tempfile
 import tomllib
 from gi.repository import Gio, GLib
 
-os.environ['XDG_CONFIG_HOME'] = str(Path.home() / '.config/niri-session')
-os.environ['DCONF_PROFILE'] = str(Path.home() / '.config/niri/dconf-profile')
-config = Path(os.environ['XDG_CONFIG_HOME'])
-settings = Gio.Settings.new('org.gnome.desktop.interface')
+config = Path.home() / '.config/niri-session'
+settings = None
 pending = 0
 last = None
+LIVE_NAMES = ('ricing-live-a', 'ricing-live-b')
+
+ALIASES = '''/* Colores clásicos GTK usados por navegadores; siguen la paleta Noctalia. */
+@define-color theme_bg_color @window_bg_color;
+@define-color theme_fg_color @window_fg_color;
+@define-color theme_base_color @view_bg_color;
+@define-color theme_text_color @view_fg_color;
+@define-color bg_color @window_bg_color;
+@define-color fg_color @window_fg_color;
+@define-color base_color @view_bg_color;
+@define-color text_color @view_fg_color;
+'''
+
+
+def effective_mode(mode, css):
+    if mode in ('dark', 'light'):
+        return mode
+    # Auto follows the palette actually rendered by Noctalia.
+    match = re.search(r'@define-color\s+window_bg_color\s+#([0-9a-fA-F]{6})\s*;', css)
+    if not match:
+        raise ValueError('No se pudo resolver el modo automático de GTK.')
+    rgb = [int(match[1][i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in rgb]
+    return 'dark' if sum(c * w for c, w in zip(linear, (.2126, .7152, .0722))) < .179 else 'light'
+
+
+def write_changed(path, text):
+    if path.exists() and path.read_text() == text:
+        return
+    mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
+    with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            stream.write(text)
+            stream.flush()
+            temporary.chmod(mode)
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def user_css(text):
+    # GTK caches the user provider for the lifetime of the application. Palette
+    # definitions must live in the reloadable theme provider instead.
+    text = re.sub(r'@import\s+url\([\"\']?noctalia\.css[\"\']?\)\s*;\s*', '', text)
+    return text.replace(ALIASES, '').strip() + '\n'
+
+
+def build_live_theme(home, target, mode, css):
+    directory = home / '.local/share/themes' / target
+    base = 'adw-gtk3-dark' if mode == 'dark' else 'adw-gtk3'
+    for version, palette in zip((3, 4), css):
+        gtk = directory / f'gtk-{version}.0'
+        gtk.mkdir(parents=True, exist_ok=True)
+        if version == 3:
+            bases = [home / '.local/share/themes' / base / 'gtk-3.0/gtk.css',
+                     home / '.themes' / base / 'gtk-3.0/gtk.css',
+                     Path('/usr/share/themes') / base / 'gtk-3.0/gtk.css']
+            source = next((p.as_uri() for p in bases if p.is_file()), None)
+            if source is None:
+                raise ValueError('Falta el tema GTK base: ' + base)
+        else:
+            # The installed adw GTK4 port requires a newer parser. Use GTK's
+            # own compatible base, then apply the native Noctalia palette.
+            variant = 'gtk-dark.css' if mode == 'dark' else 'gtk.css'
+            source = 'resource:///org/gtk/libgtk/theme/Default/' + variant
+            palette = re.sub(r':root\s*\{[^{}]*\}', '', palette)
+        content = '@import url(' + json.dumps(source) + ');\n' + palette + '\n' + ALIASES
+        write_changed(gtk / 'gtk.css', content)
+        write_changed(gtk / 'gtk-dark.css', content)
+        write_changed(gtk / 'settings.ini', '[Settings]\ngtk-application-prefer-dark-theme='
+                      + ('true' if mode == 'dark' else 'false') + '\n')
+    return directory
+
+
+PREFERENCE = re.compile(r'(?m)^#\s*ricing-gtk-theme:\s*(\S+)\s*$')
+
+
+def preferred_theme(directory, mode):
+    """Tema GTK que pide el perfil de escritorio activo (comentario en su settings.ini).
+    Sin preferencia, o si el tema no está instalado, se usa adw-gtk3 como siempre."""
+    default = 'adw-gtk3-dark' if mode == 'dark' else 'adw-gtk3'
+    try:
+        match = PREFERENCE.search((directory / 'gtk-3.0/settings.ini').read_text())
+    except OSError:
+        return default
+    if not match:
+        return default
+    name = match.group(1)
+    # En modo claro, la variante clara del mismo tema si existe (adw-gtk3-dark → adw-gtk3).
+    names = [name.removesuffix('-dark'), name] if mode == 'light' else [name]
+    for candidate in names:
+        if any((root / candidate / 'gtk-3.0').is_dir() for root in
+               (Path.home() / '.local/share/themes', Path.home() / '.themes', Path('/usr/share/themes'))):
+            return candidate
+    return default
+
+
+def sync_files(directory, mode, target=None):
+    """Keep restored profile files consistent without changing unrelated settings."""
+    result = []
+    for version in (3, 4):
+        gtk = directory / f'gtk-{version}.0'
+        gtk.mkdir(parents=True, exist_ok=True)
+        path = gtk / 'settings.ini'
+        text = path.read_text() if path.exists() else '[Settings]\n'
+        values = {'gtk-application-prefer-dark-theme': 'true' if mode == 'dark' else 'false'}
+        values['gtk-theme-name'] = target or preferred_theme(directory, mode)
+        # Scope edits to [Settings], preserving comments and other sections.
+        section = re.search(r'(?m)^\[Settings\][^\n]*\n', text)
+        if not section:
+            text = text.rstrip() + '\n[Settings]\n'
+            section = re.search(r'(?m)^\[Settings\][^\n]*\n', text)
+        start = section.end()
+        following = re.search(r'(?m)^\[', text[start:])
+        end = start + following.start() if following else len(text)
+        body = text[start:end]
+        for key, value in values.items():
+            pattern = rf'(?m)^\s*{re.escape(key)}\s*=.*$'
+            if re.search(pattern, body):
+                body = re.sub(pattern, key + '=' + value, body)
+            else:
+                body = body.rstrip() + '\n' + key + '=' + value + '\n'
+        text = text[:start] + body + text[end:]
+        write_changed(path, text)
+        result.append(text)
+        path = gtk / 'gtk.css'
+        text = '@import url("noctalia.css");\n' + (user_css(path.read_text()) if path.exists() else '\n')
+        write_changed(path, text)
+        result.append(text)
+    return ''.join(result)
+
+
+ICON_ROOTS = (Path.home() / '.local/share/icons', Path.home() / '.icons', Path('/usr/share/icons'))
+
+
+def wake_noctalia():
+    """Noctalia solo relee gsettings cada 60 s, pero vigila (inotify) la carpeta de iconos:
+    crear y borrar en ella un directorio vacío hace que refresque los iconos en unos 2 s."""
+    Gio.Settings.sync()
+    try:
+        os.rmdir(tempfile.mkdtemp(prefix='.ricing-aviso-', dir=ICON_ROOTS[0]))
+    except OSError as error:
+        print('Aviso de iconos a Noctalia:', error, flush=True)
+
+
+def sync_icons():
+    """Iconos y cursor del perfil activo (su settings.ini) a gsettings, que es lo primero
+    que consultan Noctalia y las aplicaciones. Solo temas instalados; nunca se inventa uno."""
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read(config / 'gtk-3.0/settings.ini')
+        values = parser['Settings']
+    except (OSError, KeyError, configparser.Error):
+        return
+    for ini_key, gsettings_key in (('gtk-icon-theme-name', 'icon-theme'),
+                                   ('gtk-cursor-theme-name', 'cursor-theme')):
+        name = values.get(ini_key, '').strip()
+        if name and any((root / name / 'index.theme').is_file() or (root / name / 'cursors').is_dir()
+                        for root in ICON_ROOTS) and settings.get_string(gsettings_key) != name:
+            settings.set_string(gsettings_key, name)
+            print(f'{gsettings_key} → {name}', flush=True)
+            if gsettings_key == 'icon-theme':
+                wake_noctalia()
+    size = values.get('gtk-cursor-theme-size', '').strip()
+    if size.isdigit() and settings.get_int('cursor-size') != int(size):
+        settings.set_int('cursor-size', int(size))
+
+
+def sync_profile_gsettings():
+    """Ajustes de apps por perfil: sección [ricing-gsettings] del settings.ini del perfil
+    («esquema/clave = valor GVariant»). GTK solo lee [Settings], así que la ignora."""
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.optionxform = str
+    try:
+        parser.read(config / 'gtk-3.0/settings.ini')
+        entries = parser['ricing-gsettings']
+    except (OSError, KeyError, configparser.Error):
+        return
+    source = Gio.SettingsSchemaSource.get_default()
+    for name, raw in entries.items():
+        schema_id, _, key = name.rpartition('/')
+        schema = source.lookup(schema_id, True) if source and schema_id else None
+        if schema is None or not schema.has_key(key):
+            continue
+        target = Gio.Settings.new(schema_id)
+        try:
+            value = GLib.Variant.parse(schema.get_key(key).get_value_type(), raw.strip(), None, None)
+        except GLib.Error:
+            print(f'{name}: valor no válido {raw!r}', flush=True)
+            continue
+        if not target.get_value(key).equal(value):
+            target.set_value(key, value)
+            print(f'{name} → {raw.strip()}', flush=True)
+
+
 def reload():
     global pending, last
     pending = 0
     try:
+        sync_icons()
+        sync_profile_gsettings()
         files = [config / f'gtk-{v}.0/noctalia.css' for v in (3, 4)]
-        data = b''.join(p.read_bytes() for p in files)
+        css = [p.read_text() for p in files]
         state = tomllib.loads((Path.home() / '.local/state/noctalia/settings.toml').read_text())
-        mode = state['theme'].get('mode', 'dark')
-        digest = hashlib.sha256(data + mode.encode()).hexdigest()
+        mode = effective_mode(state['theme'].get('mode', 'dark'), css[0])
+        custom = ''.join(user_css(p.read_text() if p.exists() else '')
+                         for p in (config / f'gtk-{v}.0/gtk.css' for v in (3, 4)))
+        digest = hashlib.sha256((''.join(css) + mode + custom + preferred_theme(config, mode)).encode()).hexdigest()
+        current = settings.get_string('gtk-theme')
         if digest == last:
+            sync_files(config, mode, current)
             return False
-        target = 'adw-gtk3-dark' if mode == 'dark' else 'adw-gtk3'
+        # Avoid changing the GTK provider while desktop clients initialize.
+        target = preferred_theme(config, mode)
+        sync_files(config, mode, target)
         settings.set_string('color-scheme', 'prefer-dark' if mode == 'dark' else 'prefer-light')
-        # A changed CSS file alone does not notify existing GtkSettings clients.
-        settings.set_string('gtk-theme', 'Adwaita-dark' if mode == 'dark' else 'Adwaita')
-        Gio.Settings.sync()
-        def finish_reload():
+        if current != target:
             settings.set_string('gtk-theme', target)
-            Gio.Settings.sync()
-            return False
-        GLib.timeout_add(150, finish_reload)
+        Gio.Settings.sync()
         last = digest
         print('GTK palette synchronized:', digest, flush=True)
     except (OSError, KeyError, ValueError) as error:
@@ -47,10 +248,19 @@ def changed(*args):
     pending = GLib.timeout_add(500, reload)
 
 
-monitors = []
-for directory in [config / 'gtk-3.0', config / 'gtk-4.0', Path.home() / '.local/state/noctalia']:
-    monitor = Gio.File.new_for_path(str(directory)).monitor_directory(Gio.FileMonitorFlags.NONE, None)
-    monitor.connect('changed', changed)
-    monitors.append(monitor)
-reload()
-GLib.MainLoop().run()
+def main():
+    global settings
+    os.environ['XDG_CONFIG_HOME'] = str(config)
+    os.environ['DCONF_PROFILE'] = str(Path.home() / '.config/niri/dconf-profile')
+    settings = Gio.Settings.new('org.gnome.desktop.interface')
+    monitors = []
+    for directory in [config / 'gtk-3.0', config / 'gtk-4.0', Path.home() / '.local/state/noctalia']:
+        monitor = Gio.File.new_for_path(str(directory)).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+        monitor.connect('changed', changed)
+        monitors.append(monitor)
+    reload()
+    GLib.MainLoop().run()
+
+
+if __name__ == '__main__':
+    main()

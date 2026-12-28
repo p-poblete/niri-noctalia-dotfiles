@@ -1,0 +1,12 @@
+diff -u -x translations wallhaven/panel.luau wallhaven/panel.luau
+--- wallhaven/panel.luau	2026-12-14 00:30:20.620464739 -0500
++++ wallhaven/panel.luau	2026-12-14 00:35:50.452447064 -0500
+@@ -690,7 +690,7 @@
+ 
+ render = function()
+   normalizePurityFilters()
+-  local pageLabel = if applying then tr("applying") else `Page {page}`
++  local pageLabel = if applying then tr("applying") else `Página {page}`
+ 
+   local headerContent = {
+     ui.label({ text = tr("title"), fontSize = 16, fontWeight = "bold", color = "on_surface", flexGrow = 1 }),

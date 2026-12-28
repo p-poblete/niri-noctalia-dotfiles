@@ -23,7 +23,7 @@ static void finished(GPid pid, gint status, gpointer data) {
 static gboolean launch(gpointer data) {
     (void)data;
     GError *error = NULL;
-    if (!g_spawn_async(NULL, command, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD,
+    if (!g_spawn_async(NULL, command, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD | G_SPAWN_CHILD_INHERITS_STDIN,
                       NULL, NULL, &child, &error)) {
         g_printerr("Fuzzel: %s\n", error->message);
         g_clear_error(&error);

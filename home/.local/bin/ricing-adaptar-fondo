@@ -1,0 +1,192 @@
+#!/usr/bin/python3
+"""Adapta Liquid Glass al fondo de pantalla: los colores los genera Noctalia desde el fondo;
+este script mantiene el modo (oscuro, o claro si el favorito lo pide) y la legibilidad de barra, widgets, dock y bloqueo.
+
+Lo lanza el gancho «wallpaper_changed» de Noctalia, que solo existe en el tema Liquid Glass
+(el gestor de temas guarda los ganchos por tema). También se puede ejecutar a mano:
+    ricing-adaptar-fondo [RUTA_DEL_FONDO] [--simular]
+"""
+import fcntl
+import json
+import os
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+HOME = Path.home()
+NOCTALIA = [str(HOME / '.local/bin/noctalia'), 'msg']
+ENV = {**os.environ, 'XDG_CONFIG_HOME': str(HOME / '.config/niri-session')}
+STATE = HOME / '.local/state/noctalia/settings.toml'
+GLASS_TYPES = {'weather', 'sysmon', 'clock', 'calendar', 'media_player'}
+SIMULATE = '--simular' in sys.argv
+
+
+def msg(*args):
+    return subprocess.run(NOCTALIA + list(args), env=ENV, capture_output=True, text=True, timeout=10)
+
+
+def get(path):
+    result = msg('config-get', path)
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def put(path, value, current):
+    """Escribe solo si cambia: evita recargas inútiles y bucles con el propio gancho."""
+    text = json.dumps(value) if isinstance(value, str) else ('true' if value is True else 'false' if value is False else repr(value))
+    if current is not None and _same(current, value):
+        return False
+    print(f'{path} = {text}')
+    if not SIMULATE:
+        msg('config-set', path, text)
+    return True
+
+
+def _same(current, value):
+    current = current.strip().strip("'\"")
+    if isinstance(value, bool):
+        return current.lower() == str(value).lower()
+    if isinstance(value, (int, float)):
+        try:
+            return abs(float(current) - value) < 0.005
+        except ValueError:
+            return False
+    return current.lower() == value.lower()
+
+
+def luminance(image, box):
+    """Luminancia media (0–1) de una zona en fracciones (x0, y0, x1, y1)."""
+    w, h = image.size
+    region = image.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)))
+    pixels = list(region.getdata())
+    return sum(0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in pixels) / (255 * len(pixels))
+
+
+PALETTES = HOME / '.config/niri-session/noctalia'
+
+
+def palette_for(path):
+    """Paleta fija asignada a este fondo (por SHA-256 del archivo, así vale cualquier copia)."""
+    import hashlib
+    try:
+        mapping = json.loads((PALETTES / 'paletas-por-fondo.json').read_text())
+        name = mapping.get(hashlib.sha256(path.read_bytes()).hexdigest())
+    except (OSError, ValueError):
+        return None
+    return name if name and (PALETTES / 'palettes' / f'{name}.json').is_file() else None
+
+
+def connected_outputs():
+    try:
+        result = subprocess.run(['niri', 'msg', '--json', 'outputs'], capture_output=True, text=True, timeout=5)
+        return {name for name, output in json.loads(result.stdout).items() if output.get('current_mode') is not None}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return set()
+
+
+def active_is_liquid_glass():
+    try:
+        catalog = json.loads((HOME / '.local/state/ricing-profiles/catalog.json').read_text())
+        return catalog['profiles'][catalog['active']].get('material') == 'liquid-glass'
+    except (OSError, KeyError, ValueError):
+        return False
+
+
+def wait_for_theme_manager(timeout=60):
+    """Espera a que el gestor termine de aplicar o revertir un tema (apply.lock). Durante un
+    cambio, cada config-set hace que Noctalia reescriba settings.toml con su copia en memoria,
+    que puede ser la del tema anterior, y mezclaba ambos temas."""
+    import time
+    handle = open(HOME / '.local/state/ricing-profiles/apply.lock', 'a')
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return handle  # Se mantiene durante todo el ajuste: el gestor espera a su vez.
+        except BlockingIOError:
+            if time.monotonic() > deadline:
+                handle.close()
+                return None
+            time.sleep(0.2)
+
+
+def noctalia_runs_this_hook():
+    """Noctalia debe tener cargada en memoria la configuración de Liquid Glass (la que contiene
+    este gancho); si no, un config-set guardaría otro tema en settings.toml."""
+    hooks = get('hooks.wallpaper_changed') or ''
+    return 'ricing-adaptar-fondo' in hooks
+
+
+def wanted_mode(path):
+    """Modo guardado en el favorito de este fondo; el resto de fondos, en oscuro."""
+    favorites = tomllib.loads(STATE.read_text()).get('wallpaper', {}).get('favorite', [])
+    return next(('light' for f in favorites if f.get('path') == str(path) and f.get('theme_mode') == 'light'), 'dark')
+
+
+def bar_opacity_for(mode, top):
+    """Transparente si el fondo ya contrasta con el texto de la barra; si no, velo del tema."""
+    against = top if mode == 'dark' else 1 - top  # Texto blanco en oscuro, negro en claro.
+    return 0.55 if against > 0.50 else 0.30 if against > 0.36 else 0.0
+
+
+# Dock y widgets: el mismo velo que las aplicaciones (gtk.css, Alacritty y Obsidian).
+GLASS = ('surface', 0.55)
+
+
+def main():
+    from PIL import Image
+    if not active_is_liquid_glass():
+        return
+    manager_lock = None if SIMULATE else wait_for_theme_manager()
+    if not SIMULATE and manager_lock is None:
+        return  # El gestor sigue ocupado: no tocar nada a mitad de un cambio.
+    if not active_is_liquid_glass() or (not SIMULATE and not noctalia_runs_this_hook()):
+        return  # Se cambió a otro tema mientras esperaba.
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    path = Path(args[0] if args else os.environ.get('NOCTALIA_WALLPAPER_PATH', '')).expanduser()
+    if not path.is_file():
+        return
+    connector = os.environ.get('NOCTALIA_WALLPAPER_CONNECTOR', '')
+    if connector and connector not in connected_outputs():
+        return  # Fondo guardado de una pantalla desconectada (p. ej. HDMI): no decide nada.
+    lock = open(HOME / '.local/state/ricing-profiles/adaptar-fondo.lock', 'w')
+    fcntl.flock(lock, fcntl.LOCK_EX)  # Un gancho por pantalla: se ejecutan de uno en uno.
+    with Image.open(path) as source:
+        image = source.convert('RGB').resize((192, 108))
+    top = luminance(image, (0.0, 0.0, 1.0, 0.05))
+    clock = luminance(image, (0.30, 0.08, 0.70, 0.36))
+    print(f'luminancia · barra {top:.2f} · reloj {clock:.2f}')
+    # Paleta: fija si el fondo figura en paletas-por-fondo.json; si no, Noctalia la genera
+    # desde el fondo (también la de los favoritos). Oscuro, salvo favoritos guardados en claro.
+    palette = palette_for(path)
+    mode = wanted_mode(path)
+    changed = put('theme.mode', mode, get('theme.mode'))
+    if palette:
+        print(f'paleta fija: {palette}')
+        changed |= put('theme.custom_palette', palette, get('theme.custom_palette'))
+        changed |= put('theme.source', 'custom', get('theme.source'))
+    else:
+        changed |= put('theme.source', 'wallpaper', get('theme.source'))
+    bar_opacity = bar_opacity_for(mode, top)
+    changed |= put('bar.principal.background_opacity', bar_opacity, get('bar.principal.background_opacity'))
+    changed |= put('bar.principal.compositor_blur', bar_opacity > 0, get('bar.principal.compositor_blur'))
+    color, opacity = GLASS
+    changed |= put('dock.background_color', color, get('dock.background_color'))
+    changed |= put('dock.background_opacity', opacity, get('dock.background_opacity'))
+    changed |= put('lockscreen.tint_intensity', 0.30 if clock > 0.50 else 0.16 if clock > 0.36 else 0.08,
+                   get('lockscreen.tint_intensity'))
+    widgets = tomllib.loads(STATE.read_text()).get('desktop_widgets', {}).get('widget', {})
+    for key, widget in widgets.items():
+        settings = widget.get('settings', {})
+        if widget.get('type') in GLASS_TYPES:
+            base = f'desktop_widgets.widget.{key}.settings'
+            changed |= put(base + '.background', True, get(base + '.background'))  # siempre tarjeta
+            changed |= put(base + '.background_color', color, get(base + '.background_color'))
+            changed |= put(base + '.background_opacity', opacity, get(base + '.background_opacity'))
+    if changed and not SIMULATE:
+        msg('config-reload')
+    print('sin cambios' if not changed else ('simulado' if SIMULATE else 'adaptado'))
+
+
+if __name__ == '__main__':
+    main()

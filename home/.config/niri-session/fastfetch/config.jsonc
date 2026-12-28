@@ -1,0 +1,106 @@
+// Liquid Glass: tus tarjetas de ~/fastfetch con la fila «Tema». El dibujo es el de tu
+// selector «dibujo» (caballo por defecto), igual que en Base.
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "source": "__HOME__/fastfetch/caballo.txt",
+        "type": "file",
+        "width": 10,
+        "padding": {
+            "right": 4,
+            "top": 1
+        },
+        "color": {
+            "1": "blue",
+            "2": "red"
+        }
+    },
+    "display": {
+        "size": {
+            "width": 100
+        },
+        "color": "blue",
+        "separator": ""
+    },
+    "modules": [
+        {
+            "type": "custom",
+            "format": "{#34}╭─ IDENTIDAD ────────────────────────────────────╮{#}"
+        },
+        {
+            "type": "title",
+            "key": " ",
+            "format": "{#34}│ Usuario    {#}{user-name}@{host-name<28} {#34}│{#}"
+        },
+        {
+            "type": "host",
+            "key": " ",
+            "format": "{#34}│ Equipo     {#}{version<35} {#34}│{#}"
+        },
+        {
+            "type": "custom",
+            "format": "{#34}│ Tema       {#}Liquid Glass · estilo Tahoe         {#34}│{#}"
+        },
+        {
+            "type": "custom",
+            "format": "{#34}╰────────────────────────────────────────────────╯{#}"
+        },
+        "break",
+        {
+            "type": "custom",
+            "format": "{#34}╭─ SISTEMA ──────────────────────────────────────╮{#}"
+        },
+        {
+            "type": "os",
+            "key": " ",
+            "format": "{#34}│ Sistema    {#}{pretty-name<35} {#34}│{#}"
+        },
+        {
+            "type": "kernel",
+            "key": " ",
+            "format": "{#34}│ Kernel     {#}{release<35} {#34}│{#}"
+        },
+        {
+            "type": "uptime",
+            "key": " ",
+            "format": "{#34}│ Encendido  {#}{formatted<35} {#34}│{#}"
+        },
+        {
+            "type": "datetime",
+            "key": " ",
+            "format": "{#34}│ Fecha      {#}{day-pretty}/{month-pretty}/{year} · {hour-pretty}:{minute-pretty}                  {#34}│{#}"
+        },
+        {
+            "type": "custom",
+            "format": "{#34}╰────────────────────────────────────────────────╯{#}"
+        },
+        "break",
+        {
+            "type": "custom",
+            "format": "{#34}╭─ RECURSOS ─────────────────────────────────────╮{#}"
+        },
+        {
+            "type": "cpuusage",
+            "key": " ",
+            "format": "{#34}│ CPU        {#}{avg<35} {#34}│{#}"
+        },
+        {
+            "type": "memory",
+            "key": " ",
+            "format": "{#34}│ Memoria    {#}{used<12} / {total<12}         {#34}│{#}"
+        },
+        {
+            "type": "disk",
+            "key": " ",
+            "format": "{#34}│ Disco      {#}{size-used<12} / {size-total<12}         {#34}│{#}"
+        },
+        {
+            "type": "custom",
+            "format": "{#34}╰────────────────────────────────────────────────╯{#}"
+        },
+        {
+            "type": "custom",
+            "format": "{#34}───────────────── scoria · 自由 ──────────────────{#}"
+        }
+    ]
+}

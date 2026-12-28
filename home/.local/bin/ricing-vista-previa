@@ -1,0 +1,14 @@
+#!/bin/sh
+# Vista previa de Nemo con el material del tema; fuera de Niri, la original.
+case "$XDG_CURRENT_DESKTOP" in
+    *niri*) ;;
+    *) exec /usr/bin/nemo-preview "$@" ;;
+esac
+L=/usr/lib/x86_64-linux-gnu/nemo-preview
+export GJS_PATH="$HOME/.local/share/ricing/vista-previa:/usr/share/nemo-preview/js"
+export GI_TYPELIB_PATH="$L/girepository-1.0"
+export LD_LIBRARY_PATH="$L"
+# En Wayland nativo se cierra con un fallo de segmento (también la original).
+export GDK_BACKEND=x11 CLUTTER_BACKEND=x11
+export GJS_DEBUG_OUTPUT=stderr GJS_DEBUG_TOPICS="JS ERROR;JS LOG"
+exec /usr/libexec/nemo-preview-start "$@"

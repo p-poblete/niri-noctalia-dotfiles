@@ -1,0 +1,14 @@
+#!/bin/sh
+case "${1:-}" in
+    terminal) exec niri msg action spawn -- "$HOME/.local/bin/alacritty" --working-directory "$HOME" ;;
+    files) exec nemo --no-desktop ;;
+    browser) exec brave-browser ;;
+    code) exec code ;;
+    obsidian) exec flatpak run md.obsidian.Obsidian ;;
+    themes) exec "$HOME/.local/bin/ricing-profiles" ;;
+    screenshot) exec niri msg action screenshot ;;
+    volume-up) exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05+ -l 1.0 ;;
+    volume-down) exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05- ;;
+    mute) exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+    *) printf '%s\n' 'Acción radial desconocida' >&2; exit 2 ;;
+esac

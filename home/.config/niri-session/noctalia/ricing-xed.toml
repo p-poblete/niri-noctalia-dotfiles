@@ -1,0 +1,4 @@
+[theme.templates.user.ricing_xed]
+enabled = true
+input_path = "__HOME__/.config/niri-session/noctalia/templates/ricing-xed.xml"
+output_path = "__HOME__/.local/share/gtksourceview-4/styles/ricing.xml"

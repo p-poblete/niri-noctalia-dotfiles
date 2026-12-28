@@ -1,0 +1,78 @@
+# Petra HUD — widgets de escritorio del tema Petra (perfil de ricing).
+# Estado del asistente con cuota de Groq, agenda de avisos, sistema, batería y tareas de Obsidian.
+# Clima propio (el nativo corta la condición). El resto (reloj, red, música) usa los widgets nativos.
+id = "scoria/petra-hud"
+name = "Petra HUD"
+version = "1.3.0"
+plugin_api = 43
+author = "scoria"
+license = "MIT"
+icon = "robot"
+description = "Widgets HUD del tema Petra: estado del asistente y cuota de Groq, clima, agenda, sistema, batería y tareas."
+tags = ["desktop", "system", "productivity"]
+dependencies = ["systemctl"]
+
+[[desktop_widget]]
+id = "estado"
+entry = "estado.luau"
+
+[[desktop_widget]]
+id = "bateria"
+entry = "bateria.luau"
+
+[[desktop_widget]]
+id = "tareas"
+entry = "tareas.luau"
+
+  [[desktop_widget.setting]]
+  key = "archivo"
+  type = "string"
+  label_key = "settings.archivo"
+  default = "~/Documentos/Obsidian Vault/Tareas.md"
+
+  [[desktop_widget.setting]]
+  key = "maximo"
+  type = "int"
+  label_key = "settings.maximo"
+  default = 6
+  min = 1
+  max = 12
+
+[[desktop_widget]]
+id = "agenda"
+entry = "agenda.luau"
+
+  [[desktop_widget.setting]]
+  key = "proyecto"
+  type = "string"
+  label_key = "settings.proyecto"
+  default = "~/Proyectos/Personales/Petra"
+
+[[desktop_widget]]
+id = "sistema"
+entry = "sistema.luau"
+
+[[desktop_widget]]
+id = "clima"
+entry = "clima.luau"
+
+  [[desktop_widget.setting]]
+  key = "proyecto"
+  type = "string"
+  label_key = "settings.proyecto"
+  default = "~/Proyectos/Personales/Petra"
+
+# Orbe de la barra (sustituye al botón de micrófono del tema): mismo diseño que el orbe del escritorio.
+[[widget]]
+id = "orbe"
+entry = "orbe.luau"
+
+  # Sin esto el clic central abre los ajustes del widget y onMiddleClick no llega.
+  [widget.actions]
+  middle = "none"
+
+  [[widget.setting]]
+  key = "proyecto"
+  type = "string"
+  label_key = "settings.proyecto"
+  default = "~/Proyectos/Personales/Petra"

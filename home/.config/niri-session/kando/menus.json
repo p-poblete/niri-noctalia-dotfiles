@@ -1,0 +1,291 @@
+{
+  "version": "3.0.0",
+  "menus": [
+    {
+      "root": {
+        "type": "root",
+        "name": "Escritorio",
+        "icon": "apps",
+        "iconTheme": "material-symbols-rounded",
+        "activateWorkflow": {
+          "actions": [
+            {
+              "type": "close-menu"
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "button",
+            "name": "Terminal",
+            "icon": "terminal",
+            "iconTheme": "material-symbols-rounded",
+            "selectWorkflow": {
+              "quickSelectKey": "T",
+              "actions": [
+                {
+                  "type": "close-menu"
+                },
+                {
+                  "type": "delay",
+                  "duration": 0.2
+                },
+                {
+                  "type": "execute-command",
+                  "command": "__HOME__/.local/bin/ricing-radial-action terminal",
+                  "detached": true,
+                  "isolated": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "button",
+            "name": "Archivos",
+            "icon": "folder",
+            "iconTheme": "material-symbols-rounded",
+            "selectWorkflow": {
+              "quickSelectKey": "F",
+              "actions": [
+                {
+                  "type": "close-menu"
+                },
+                {
+                  "type": "delay",
+                  "duration": 0.2
+                },
+                {
+                  "type": "execute-command",
+                  "command": "__HOME__/.local/bin/ricing-radial-action files",
+                  "detached": true,
+                  "isolated": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "button",
+            "name": "Brave",
+            "icon": "public",
+            "iconTheme": "material-symbols-rounded",
+            "selectWorkflow": {
+              "quickSelectKey": "B",
+              "actions": [
+                {
+                  "type": "close-menu"
+                },
+                {
+                  "type": "delay",
+                  "duration": 0.2
+                },
+                {
+                  "type": "execute-command",
+                  "command": "__HOME__/.local/bin/ricing-radial-action browser",
+                  "detached": true,
+                  "isolated": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "button",
+            "name": "VS Code",
+            "icon": "code",
+            "iconTheme": "material-symbols-rounded",
+            "selectWorkflow": {
+              "quickSelectKey": "C",
+              "actions": [
+                {
+                  "type": "close-menu"
+                },
+                {
+                  "type": "delay",
+                  "duration": 0.2
+                },
+                {
+                  "type": "execute-command",
+                  "command": "__HOME__/.local/bin/ricing-radial-action code",
+                  "detached": true,
+                  "isolated": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "button",
+            "name": "Obsidian",
+            "icon": "edit_note",
+            "iconTheme": "material-symbols-rounded",
+            "selectWorkflow": {
+              "quickSelectKey": "O",
+              "actions": [
+                {
+                  "type": "close-menu"
+                },
+                {
+                  "type": "delay",
+                  "duration": 0.2
+                },
+                {
+                  "type": "execute-command",
+                  "command": "__HOME__/.local/bin/ricing-radial-action obsidian",
+                  "detached": true,
+                  "isolated": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "button",
+            "name": "Temas",
+            "icon": "palette",
+            "iconTheme": "material-symbols-rounded",
+            "selectWorkflow": {
+              "quickSelectKey": "P",
+              "actions": [
+                {
+                  "type": "close-menu"
+                },
+                {
+                  "type": "delay",
+                  "duration": 0.2
+                },
+                {
+                  "type": "execute-command",
+                  "command": "__HOME__/.local/bin/ricing-radial-action themes",
+                  "detached": true,
+                  "isolated": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "button",
+            "name": "Captura",
+            "icon": "screenshot_monitor",
+            "iconTheme": "material-symbols-rounded",
+            "selectWorkflow": {
+              "quickSelectKey": "S",
+              "actions": [
+                {
+                  "type": "close-menu"
+                },
+                {
+                  "type": "delay",
+                  "duration": 0.2
+                },
+                {
+                  "type": "execute-command",
+                  "command": "__HOME__/.local/bin/ricing-radial-action screenshot",
+                  "detached": true,
+                  "isolated": false
+                }
+              ]
+            }
+          },
+          {
+            "type": "submenu",
+            "name": "Volumen",
+            "icon": "volume_up",
+            "iconTheme": "material-symbols-rounded",
+            "openWorkflow": {
+              "quickSelectKey": "V",
+              "actions": []
+            },
+            "activateWorkflow": {
+              "actions": [
+                {
+                  "type": "close-submenu"
+                }
+              ]
+            },
+            "children": [
+              {
+                "type": "button",
+                "name": "Subir 5 %",
+                "icon": "volume_up",
+                "iconTheme": "material-symbols-rounded",
+                "selectWorkflow": {
+                  "quickSelectKey": "U",
+                  "actions": [
+                    {
+                      "type": "close-menu"
+                    },
+                    {
+                      "type": "delay",
+                      "duration": 0.2
+                    },
+                    {
+                      "type": "execute-command",
+                      "command": "__HOME__/.local/bin/ricing-radial-action volume-up",
+                      "detached": true,
+                      "isolated": false
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "button",
+                "name": "Bajar 5 %",
+                "icon": "volume_down",
+                "iconTheme": "material-symbols-rounded",
+                "selectWorkflow": {
+                  "quickSelectKey": "D",
+                  "actions": [
+                    {
+                      "type": "close-menu"
+                    },
+                    {
+                      "type": "delay",
+                      "duration": 0.2
+                    },
+                    {
+                      "type": "execute-command",
+                      "command": "__HOME__/.local/bin/ricing-radial-action volume-down",
+                      "detached": true,
+                      "isolated": false
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "button",
+                "name": "Silenciar / activar",
+                "icon": "volume_off",
+                "iconTheme": "material-symbols-rounded",
+                "selectWorkflow": {
+                  "quickSelectKey": "M",
+                  "actions": [
+                    {
+                      "type": "close-menu"
+                    },
+                    {
+                      "type": "delay",
+                      "duration": 0.2
+                    },
+                    {
+                      "type": "execute-command",
+                      "command": "__HOME__/.local/bin/ricing-radial-action mute",
+                      "detached": true,
+                      "isolated": false
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "shortcut": "",
+      "shortcutID": "ricing-main",
+      "useFixedPosition": false,
+      "fixedMenuPosition": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "anchored": true,
+      "hoverMode": false
+    }
+  ],
+  "collections": []
+}

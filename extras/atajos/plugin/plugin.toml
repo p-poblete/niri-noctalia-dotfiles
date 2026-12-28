@@ -1,0 +1,18 @@
+# Panel de atajos de Niri: agrupa los binds con `hotkey-overlay-title` de config.kdl.
+id = "scoria/atajos"
+name = "Atajos"
+version = "1.0.0"
+plugin_api = 43
+author = "scoria"
+license = "MIT"
+icon = "keyboard"
+description = "Atajos de teclado de Niri por categorías."
+tags = ["panel", "productivity"]
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 1700
+height = 860
+placement = "floating"
+position = "center"

@@ -1,0 +1,79 @@
+// Variante local: proyección holográfica (tema Petra, 2026-11-17).
+// Apertura: una línea violeta barre de arriba abajo; por delante proyecta una retícula y
+// por detrás deja la ventana con tinte violeta y líneas de escaneo que se disipan.
+// Cierre: la línea sube borrando la ventana, que se tiñe y parpadea antes de apagarse.
+// Esquinas de 10 px, como las ventanas del tema Petra.
+animations {
+    window-open {
+        duration-ms 460
+        curve "linear"
+        custom-shader r"
+            vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+                float t = clamp(niri_clamped_progress, 0.0, 1.0);
+                vec2 c = coords_geo.xy;
+                if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0)
+                    return vec4(0.0);
+                vec2 px = c * size_geo.xy;
+                float r = min(10.0, 0.5 * min(size_geo.x, size_geo.y));
+                vec2 q = abs(px - 0.5 * size_geo.xy) - (0.5 * size_geo.xy - vec2(r));
+                float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+                float mask = clamp(0.5 - d, 0.0, 1.0);
+                if (mask <= 0.0)
+                    return vec4(0.0);
+                vec3 violeta = vec3(0.545, 0.361, 0.965);
+                float s = clamp(t / 0.72, 0.0, 1.0);
+                float frente = (1.0 - pow(1.0 - s, 2.2)) * 1.1 - 0.05;
+                float dist = (c.y - frente) * size_geo.y;
+                float revelado = 1.0 - smoothstep(-2.0, 1.0, dist);
+                float holo = 1.0 - smoothstep(0.55, 1.0, t);
+                vec4 col = texture2D(niri_tex, (niri_geo_to_tex * vec3(c, 1.0)).st);
+                float scan = 0.72 + 0.28 * sin(px.y * 1.7 + t * 30.0);
+                col.rgb = mix(col.rgb, mix(col.rgb, violeta * col.a, 0.45) * scan, holo);
+                vec4 res = col * revelado;
+                vec2 celda = abs(fract(px / 24.0) - 0.5) * 24.0;
+                float rejilla = 1.0 - smoothstep(0.0, 1.2, min(celda.x, celda.y));
+                float banda = (1.0 - revelado) * (1.0 - smoothstep(0.0, 90.0, dist));
+                float g = rejilla * banda * 0.35 * holo;
+                float linea = (exp(-abs(dist) / 1.8) + 0.35 * exp(-abs(dist) / 16.0)) * (1.0 - smoothstep(0.72, 0.9, t));
+                float a = clamp(g + linea, 0.0, 1.0);
+                res += vec4(violeta * a, a) * (1.0 - res.a);
+                res.rgb += vec3(0.9, 0.85, 1.0) * exp(-abs(dist) / 1.2) * 0.5 * (1.0 - smoothstep(0.72, 0.9, t)) * res.a;
+                return res * mask;
+            }
+        "
+    }
+    window-close {
+        duration-ms 320
+        curve "linear"
+        custom-shader r"
+            vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                float t = clamp(niri_clamped_progress, 0.0, 1.0);
+                vec2 c = coords_geo.xy;
+                if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0)
+                    return vec4(0.0);
+                vec2 px = c * size_geo.xy;
+                float r = min(10.0, 0.5 * min(size_geo.x, size_geo.y));
+                vec2 q = abs(px - 0.5 * size_geo.xy) - (0.5 * size_geo.xy - vec2(r));
+                float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+                float mask = clamp(0.5 - d, 0.0, 1.0);
+                if (mask <= 0.0)
+                    return vec4(0.0);
+                vec3 violeta = vec3(0.545, 0.361, 0.965);
+                float s = clamp((t - 0.12) / 0.88, 0.0, 1.0);
+                float frente = 1.05 - pow(s, 1.6) * 1.1;
+                float dist = (c.y - frente) * size_geo.y;
+                float queda = 1.0 - smoothstep(-1.0, 2.0, dist);
+                float holo = smoothstep(0.0, 0.3, t);
+                vec4 col = texture2D(niri_tex, (niri_geo_to_tex * vec3(c, 1.0)).st);
+                float scan = 0.65 + 0.35 * sin(px.y * 1.7 - t * 40.0);
+                float parpadeo = 0.85 + 0.15 * sin(t * 90.0);
+                col.rgb = mix(col.rgb, mix(col.rgb, violeta * col.a, 0.55) * scan, holo);
+                vec4 res = col * queda * mix(1.0, parpadeo, holo);
+                float linea = (exp(-abs(dist) / 1.8) + 0.35 * exp(-abs(dist) / 16.0)) * smoothstep(0.05, 0.2, t) * (1.0 - smoothstep(0.85, 1.0, t));
+                float a = clamp(linea, 0.0, 1.0);
+                res += vec4(violeta * a, a) * (1.0 - res.a);
+                return res * mask;
+            }
+        "
+    }
+}

@@ -1,0 +1,167 @@
+#!/usr/bin/python3
+"""Carpetas del color de acento: genera una variante de WhiteSur-dark o de Oxygen a partir de la paleta.
+
+Solo actúa si el tema activo pide «WhiteSur-Ricing-a/b» u «Oxygen-Ricing-a/b» en su settings.ini.
+Alterna entre los dos nombres para que las aplicaciones abiertas recarguen los iconos; niri-gtk-theme-sync
+lleva el nombre a gsettings. Lo lanza ricing-carpetas.path cuando cambia la paleta.
+"""
+import colorsys
+from pathlib import Path
+import re
+import shutil
+import sys
+
+ICONOS = Path.home() / '.local/share/icons'
+SESION = Path.home() / '.config/niri-session'
+BASE = ICONOS / 'WhiteSur-dark'
+NOMBRES = ('WhiteSur-Ricing-a', 'WhiteSur-Ricing-b')
+OXYGEN = Path('/usr/share/icons/oxygen/base')
+NOMBRES_OXYGEN = ('Oxygen-Ricing-a', 'Oxygen-Ricing-b')
+# Aplicaciones sin icono en Oxygen que tienen un equivalente de la época.
+APPS_OXYGEN = {'nemo': 'system-file-manager', 'org.nemo': 'system-file-manager', 'Alacritty': 'utilities-terminal',
+               'xed': 'accessories-text-editor', 'org.x.editor': 'accessories-text-editor', 'text-editor': 'accessories-text-editor',
+               'org.gnome.Calculator': 'accessories-calculator', 'gnome-calculator': 'accessories-calculator',
+               'xreader': 'graphics-viewer-document', 'xviewer': 'gwenview'}
+VERSION = '1'
+# Azules de las carpetas de WhiteSur; los demás colores (emblemas, marcas) se conservan.
+AZULES = re.compile('#(?:60c0f0|83d4fb|46a2d7|008ea2)', re.I)
+CLAVE = re.compile(r'(?m)^(\s*gtk-icon-theme-name\s*=\s*)(\S+)[ \t]*$')
+
+
+def rgb(color):
+    return [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+
+
+def hexa(valores):
+    return '#' + ''.join(f'{round(v * 255):02x}' for v in valores)
+
+
+def tenir(texto, acento):
+    """Cambia los azules por el tono del acento, con la luminosidad original."""
+    tono, _, saturacion = colorsys.rgb_to_hls(*rgb(acento))
+
+    def sustituir(m):
+        luz = colorsys.rgb_to_hls(*rgb(m[0]))[1]
+        return hexa(colorsys.hls_to_rgb(tono, luz, saturacion))
+    return AZULES.sub(sustituir, texto)
+
+
+def generar(destino, acento):
+    shutil.rmtree(destino, ignore_errors=True)
+    shutil.copytree(BASE / 'places', destino / 'places', symlinks=True,
+                    ignore=shutil.ignore_patterns('symbolic'))
+    claro = hexa([v * 0.65 + 0.35 for v in rgb(acento)])
+    for ruta in (destino / 'places').rglob('*.svg'):
+        if ruta.is_symlink():
+            if not ruta.exists():  # enlaces que salían de places/
+                ruta.unlink()
+            continue
+        # folder-blue, folder-cyan…: colores elegidos a mano por el usuario.
+        if re.fullmatch(r'folder-(blue|cyan)', ruta.stem):
+            continue
+        texto = ruta.read_text()
+        nuevo = tenir(texto, acento)
+        if ruta.parent.name in ('16', '22', '24'):
+            nuevo = nuevo.replace('color:#dedede', 'color:' + claro)
+        if nuevo != texto:
+            ruta.write_text(nuevo)
+    carpetas = [(n, 'Type=Fixed') for n in ('16', '22', '24')]
+    carpetas.append(('scalable', 'MinSize=32\nMaxSize=512\nType=Scalable'))
+    indice = (f'[Icon Theme]\nName={destino.name}\nComment={VERSION} {acento}\n'
+              'Inherits=WhiteSur-dark,hicolor\nDirectories='
+              + ','.join('places/' + n for n, _ in carpetas) + '\n')
+    for nombre, tipo in carpetas:
+        tamano = nombre if nombre.isdigit() else '64'
+        indice += f'\n[places/{nombre}]\nSize={tamano}\nContext=Places\n{tipo}\n'
+    # El índice va al final: su presencia marca el tema como completo.
+    (destino / 'index.theme').write_text(indice)
+
+
+def girar(pixeles, tono, saturacion):
+    """RGB → HLS → RGB sobre toda la imagen: solo cambia el matiz de los azules saturados."""
+    import numpy as np
+    r, g, b = (pixeles[..., i] / 255 for i in range(3))
+    alto, bajo = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    luz, rango = (alto + bajo) / 2, alto - bajo
+    gris = rango == 0
+    div = np.where(gris, 1, rango)
+    sat = np.where(gris, 0, rango / np.where(luz <= 0.5, alto + bajo, 2 - alto - bajo).clip(1e-9))
+    rc, gc, bc = ((alto - c) / div for c in (r, g, b))
+    h = np.where(r == alto, bc - gc, np.where(g == alto, 2 + rc - bc, 4 + gc - rc))
+    h = np.where(gris, 0, (h / 6) % 1)
+    cambia = (pixeles[..., 3] > 0) & (sat > 0.12) & (h > 0.50) & (h < 0.72)
+    s = np.minimum(sat, saturacion)
+    m2 = np.where(luz <= 0.5, luz * (1 + s), luz + s - luz * s)
+    m1 = 2 * luz - m2
+
+    def canal(t):
+        t = t % 1
+        return np.where(t < 1 / 6, m1 + (m2 - m1) * t * 6, np.where(t < 0.5, m2, np.where(t < 2 / 3, m1 + (m2 - m1) * (2 / 3 - t) * 6, m1)))
+    salida = pixeles.copy()
+    for i, t in enumerate((tono + 1 / 3, tono, tono - 1 / 3)):
+        salida[..., i] = np.where(cambia, np.round(canal(t) * 255), pixeles[..., i])
+    return salida
+
+
+def generar_oxygen(destino, acento):
+    """Iconos en PNG: gira el tono de los azules de las carpetas y conserva su luz."""
+    from PIL import Image
+    import numpy as np
+    shutil.rmtree(destino, ignore_errors=True)
+    tono, _, saturacion = colorsys.rgb_to_hls(*rgb(acento))
+    secciones = []
+    for base in sorted(OXYGEN.iterdir()):
+        medida = base.name.split('x')[0]
+        lugares = destino / base.name / 'places'
+        lugares.mkdir(parents=True)
+        for ruta in (base / 'places').glob('*.png'):
+            # folder-red, folder-green…: colores elegidos a mano por el usuario.
+            if re.fullmatch(r'folder-(black|blue|brown|cyan|green|grey|orange|red|violet|yellow)', ruta.stem):
+                continue
+            Image.fromarray(girar(np.asarray(Image.open(ruta).convert('RGBA')), tono, saturacion)).save(lugares / ruta.name)
+        apps = destino / base.name / 'apps'
+        apps.mkdir()
+        for nombre, origen in APPS_OXYGEN.items():
+            ruta = base / 'apps' / f'{origen}.png'
+            if ruta.is_file():
+                (apps / f'{nombre}.png').symlink_to(ruta)
+        secciones += [(f'{base.name}/{c}', medida, t) for c, t in (('places', 'Places'), ('apps', 'Applications'))]
+    indice = (f'[Icon Theme]\nName={destino.name}\nComment={VERSION} {acento}\nInherits=oxygen,Papirus,hicolor\n'
+              'Directories=' + ','.join(n for n, _, _ in secciones) + '\n')
+    for nombre, medida, contexto in secciones:
+        limites = 'Type=Scalable\nMinSize=96\nMaxSize=512' if int(medida) >= 128 else 'Type=Threshold\nThreshold=6'
+        indice += f'\n[{nombre}]\nSize={medida}\nContext={contexto}\n{limites}\n'
+    (destino / 'index.theme').write_text(indice)
+
+
+FAMILIAS = ((NOMBRES, generar), (NOMBRES_OXYGEN, generar_oxygen))
+
+
+def main():
+    ajustes = [SESION / f'gtk-{v}.0/settings.ini' for v in (3, 4)]
+    activo = CLAVE.search(ajustes[0].read_text())
+    nombres, crear = next((f for f in FAMILIAS if activo and activo[2] in f[0]), (None, None))
+    if not nombres:
+        return 0
+    if crear is generar_oxygen and not OXYGEN.is_dir():
+        print('Falta el paquete oxygen-icon-theme', file=sys.stderr)
+        return 1
+    css = (SESION / 'gtk-3.0/noctalia.css').read_text()
+    color = re.search(r'@define-color\s+accent_color\s+(#[0-9a-fA-F]{6})', css)
+    if not color:
+        print('Sin acento en noctalia.css', file=sys.stderr)
+        return 1
+    indice = ICONOS / activo[2] / 'index.theme'
+    if indice.is_file() and f'Comment={VERSION} {color[1]}\n' in indice.read_text():
+        return 0
+    nuevo = nombres[activo[2] == nombres[0]]
+    crear(ICONOS / nuevo, color[1])
+    for ruta in ajustes:
+        texto = ruta.read_text()
+        ruta.write_text(CLAVE.sub(lambda m: m[1] + nuevo, texto))
+    print(f'Carpetas {color[1]} → {nuevo}')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

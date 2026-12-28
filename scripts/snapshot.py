@@ -9,8 +9,65 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 FILES = [
+    '.local/bin/ricing-radial',
+    '.local/bin/ricing-radial-action',
+    '.config/niri/ricing-radial.kdl',
+    '.config/niri-session/kando/config.json',
+    '.config/niri-session/kando/menus.json',
+    '.local/share/applications/menu.kando.Kando.desktop',
+
+    '.local/bin/dibujo',
+
+    # Carpetas del color de acento.
+    '.local/bin/ricing-carpetas',
+    *[f'.config/systemd/user/ricing-carpetas.{s}' for s in ('path', 'service')],
+    '.config/bash/ricing-drawing.bash',
+
+    # Tema activo: terminal, fastfetch y prompt propios del tema; dibujos generados.
+    '.config/niri-session/alacritty/ricing-window.toml',
+    '.config/niri-session/fastfetch/config.jsonc',
+    '.config/niri-session/bash/prompt.sh',
+    '.local/share/ricing-profiles/art/liquid-glass-gota.py',
+    '.local/share/ricing-profiles/art/liquid-glass-revolver.py',
+
+    # Selector de animaciones: efecto activo, comando y preset propio «macos».
+    '.config/niri/nirimation.kdl',
+    '.local/bin/animacion',
+    '.local/share/nirimation/presets/macos.kdl',
+
+    '.config/micro/settings.json',
+    '.config/bash/ricing-editor.bash',
+
+    '.config/bash/ricing-search.bash',
+    '.local/share/ricing-terminal/file-preview.py',
+
+    ".config/bash/ricing-navigation.bash",
+    ".config/bash/ricing-files.bash",
+    ".config/fontconfig/conf.d/60-ricing-symbols.conf",
+    '.config/niri-session/fontconfig/fonts.conf',
+    '.local/bin/ricing-vista-previa',
+    '.config/niri-session/noctalia/ricing-material.toml',
+    '.config/niri-session/noctalia/templates/ricing-material.css',
+    '.config/niri-session/gtk-3.0/ricing-material.css',
+    '.config/niri-session/gtk-4.0/ricing-material.css',
+    '.config/niri-session/gtk-4.0/portal-modern.css',
+    '.config/niri-session/noctalia/ricing-xed.toml',
+    '.config/niri-session/noctalia/templates/ricing-xed.xml',
+    '.local/share/gtksourceview-4/styles/ricing.xml',
+    '.local/share/ricing/vista-previa/ui/main.js',
+    '.local/share/xviewer/plugins/ricing-cristal/ricing-cristal.plugin',
+    '.local/share/xviewer/plugins/ricing-cristal/ricing_cristal.py',
+    '.local/share/dbus-1/services/org.nemo.Preview.service',
+    '.local/bin/ricing-elegir-archivo',
+    '.local/share/dbus-1/services/org.freedesktop.FileManager1.service',
+    ".config/bash/ricing-suggestions.bash",
+    ".config/bash/ricing-history.bash",
+    ".config/bash/ricing-prompt.bash",
+    *[f'.local/share/ricing-profiles/templates/{name}' for name in ('gtk3.css', 'gtk4.css', 'alacritty.toml')],
+    '.config/niri-session/noctalia/palettes/ricing-liquid-glass.json',
+    '.local/share/ricing-profiles/carousel.py',
     *[f'.config/niri/{name}' for name in ('config.kdl', 'noctalia.kdl', 'ricing-windows.kdl', 'ricing-shadow.kdl', 'ricing-fuzzel.kdl', 'dconf-profile')],
-    *[f'.local/bin/{name}' for name in ('alacritty', 'ricing-fuzzel', 'niri-session-environment', 'niri-gtk-theme-sync', 'niri-alacritty-theme-sync')],
+    *[f'.local/bin/{name}' for name in ('alacritty', 'ricing-fuzzel', 'ricing-profiles', 'niri-session-environment', 'niri-gtk-theme-sync', 'niri-alacritty-theme-sync')],
     *[f'.config/niri-session/noctalia/{name}' for name in ('niri.kdl', 'style.css', 'ricing-fuzzel.toml', 'ricing-shadow.toml', 'brave-theme.toml', 'adaptive-icons.toml', 'templates/ricing-fuzzel.ini', 'templates/ricing-shadow.kdl')],
     '.config/niri-session/alacritty/alacritty.toml',
     '.config/niri-session/alacritty/themes/noctalia.toml',
@@ -55,10 +112,13 @@ def clean_state(text, user):
             continue
         block = re.sub(rf'^([ \t]*title = )"{re.escape(user)}"$', r'\1"__USER__"', block, flags=re.M)
         block = re.sub(r'^([ \t]*image_path = ).*$', r'\1""', block, flags=re.M)
+        if re.search(r'^[ \t]*type = "sticker"$', block, flags=re.M):
+            # Third-party stickers are excluded, retained as disabled layout placeholders.
+            # Replace any existing «enabled» so the key is never duplicated.
+            block = re.sub(r'^[ \t]*enabled = .*\n', '', block, flags=re.M)
+            block = re.sub(r'(^[ \t]*type = "sticker"$)', r'\1\n    enabled = false', block, flags=re.M)
         kept.append(block)
     result = ''.join(kept)
-    # Third-party stickers are excluded, retained as disabled layout placeholders.
-    result = re.sub(r'(^[ \t]*type = "sticker"$)(\n[ \t]*enabled = \w+$)?', r'\1\n    enabled = false', result, flags=re.M)
     result += '''\n[wallpaper]
 directory = "__HOME__/Imágenes"
 transition = ["fade"]
@@ -92,11 +152,13 @@ def main():
     if payload.exists():
         shutil.rmtree(payload)
     manifest = []
-    for name in FILES:
+    optional = '.config/niri-session/noctalia/palettes/ricing-manual.json'
+    files = [*FILES, *([optional] if (home / optional).is_file() else [])]
+    for name in files:
         source = home / name
         text = portable(source.read_text(), home)
         if name.endswith('niri/config.kdl'):
-            text = '\n'.join(line for line in text.splitlines() if 'openjarvis-palmadas' not in line) + '\n'
+            text = '\n'.join(line for line in text.splitlines() if 'petra' not in line) + '\n'
             text = text.replace('spawn-at-startup "noctalia"', 'spawn-at-startup "__HOME__/.local/bin/noctalia"')
         # Use distribution portals: the original custom portal also depends on a local .so.
         text = '\n'.join(

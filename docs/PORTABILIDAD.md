@@ -6,7 +6,7 @@
 - **Dock:** el snapshot actual tiene fondo prácticamente opaco, sombra desactivada y magnificación 1.4. Se conservan los valores reales, aunque algunas notas antiguas registraban 0.90, sombra activa y magnificación 1.25. Inactivos: 0.88; iconos: 32 px.
 - **Fondos:** el original actual era Wallhaven `yqg2og` (https://wallhaven.cc/w/yqg2og). Por no redistribuir arte ajeno, la réplica usa el fondo grafito de nuestro generador. Puedes elegir el original manualmente y regenerar la paleta; los colores cambiarán con el fondo.
 - **Stickers:** sus imágenes personales/ajenas no se suben. Se conserva posición/tamaño y se desactivan; selecciona imágenes propias y actívalos si quieres.
-- **Jarvis/palmadas:** se excluyen inicio y atajos de ese proyecto personal. No forma parte del ricing.
+- **Petra/palmadas:** se excluyen inicio y atajos de ese proyecto personal. No forma parte del ricing.
 - **Portales:** se excluye la variable que fijaba un directorio privado de portales y el parche `.so` local del selector. Se usa la instalación de portales del sistema. El selector podrá tener diferencias visuales respecto al original.
 - **Plugins:** se conservan los IDs habilitados y la disposición de la barra, con los dos repositorios oficiales/comunitarios. Se omite la fuente local `mis-plugins`. Revisa su disponibilidad en Ajustes → Plugins y desactiva los que necesiten programas que no hayas instalado. No se guardan sus caches ni datos personales.
 - **Aplicaciones compartidas:** no se crean enlaces a perfiles completos de Brave/Code. La apariencia de Obsidian y VS Code se aplica desde `extras/` mediante fusión manual.

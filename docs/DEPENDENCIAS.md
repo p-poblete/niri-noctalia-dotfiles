@@ -43,3 +43,5 @@ El tema GTK `adw-gtk3` y `adw-gtk3-dark` debe estar disponible: https://github.c
 No se intenta instalar ni sustituir componentes del sistema automáticamente. Las integraciones opcionales pueden necesitar mpvpaper, herramientas OCR, wvkbd, CodexBar y Obsidian Flatpak (`md.obsidian.Obsidian`). Desactiva los widgets/plugins que no uses.
 
 Los iconos se generan desde `/usr/share/icons/Mint-Y`; el generador conserva la atribución de `/usr/share/doc/mint-y-icons/copyright`. Los recursos originales de terceros no se redistribuyen aquí.
+
+El carrusel de perfiles usa GTK4 vía PyGObject (`python3-gi` y `gir1.2-gtk-4.0`), la biblioteca gtk4-layer-shell ya indicada y Pillow (`python3-pil`). No requiere el typelib Gtk4LayerShell ni Zenity.

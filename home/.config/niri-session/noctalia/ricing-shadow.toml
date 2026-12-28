@@ -1,4 +1,6 @@
 [theme.templates.user.ricing_shadow]
 enabled = true
 input_path = "__HOME__/.config/niri-session/noctalia/templates/ricing-shadow.kdl"
+# Niri puede leer su configuración justo antes de que este archivo cambie y quedarse con el borde anterior.
 output_path = "__HOME__/.config/niri/ricing-shadow.kdl"
+post_hook = "niri msg action load-config-file"

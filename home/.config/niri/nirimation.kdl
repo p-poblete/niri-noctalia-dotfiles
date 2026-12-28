@@ -1,0 +1,71 @@
+// animacion: macos
+// Variante local estilo macOS (2026-11-13). Movimientos críticamente amortiguados:
+// llegan rápido y se asientan sin rebote; la vista general se abre algo más suave.
+animations {
+    workspace-switch {
+        spring stiffness=850 damping-ratio=1.0 epsilon=0.0001
+    }
+    horizontal-view-movement {
+        spring stiffness=750 damping-ratio=1.0 epsilon=0.0001
+    }
+    window-movement {
+        spring stiffness=700 damping-ratio=1.0 epsilon=0.0001
+    }
+    window-resize {
+        spring stiffness=700 damping-ratio=1.0 epsilon=0.0001
+    }
+    overview-open-close {
+        spring stiffness=560 damping-ratio=0.95 epsilon=0.0001
+    }
+
+    window-open {
+        duration-ms 340
+        curve "linear"
+        custom-shader r"
+            vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+                float t = clamp(niri_clamped_progress, 0.0, 1.0);
+                float u = t - 1.0;
+                float settle = 1.0 + 1.9 * u * u * u + 0.9 * u * u;   // ease-out-back suave
+                float glide = 1.0 - pow(1.0 - t, 4.0);                // ease-out-quart
+                float scale = mix(0.93, 1.0, settle);
+                float rise = (1.0 - glide) * 16.0 / size_geo.y;
+                float a = clamp(t / 0.55, 0.0, 1.0);
+                float alpha = a * a * (3.0 - 2.0 * a);
+                vec2 uv = (coords_geo.xy - vec2(0.5, 0.5 + rise)) / scale + vec2(0.5);
+                vec2 px = uv * size_geo.xy;
+                float r = min(20.0, 0.5 * min(size_geo.x, size_geo.y));
+                vec2 q = abs(px - 0.5 * size_geo.xy) - (0.5 * size_geo.xy - vec2(r));
+                float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+                float mask = clamp(0.5 - d, 0.0, 1.0);
+                if (mask <= 0.0)
+                    return vec4(0.0);
+                vec3 coords_tex = niri_geo_to_tex * vec3(uv, 1.0);
+                return texture2D(niri_tex, coords_tex.st) * (alpha * mask);
+            }
+        "
+    }
+
+window-close {
+        duration-ms 200
+        curve "linear"
+        custom-shader r"
+            vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                float t = clamp(niri_clamped_progress, 0.0, 1.0);
+                float s = 1.0 - (1.0 - t) * (1.0 - t);                // ease-out-quad
+                float scale = mix(1.0, 0.94, s);
+                float drop = s * 10.0 / size_geo.y;
+                float alpha = pow(1.0 - t, 1.6);
+                vec2 uv = (coords_geo.xy - vec2(0.5, 0.5 + drop)) / scale + vec2(0.5);
+                vec2 px = uv * size_geo.xy;
+                float r = min(20.0, 0.5 * min(size_geo.x, size_geo.y));
+                vec2 q = abs(px - 0.5 * size_geo.xy) - (0.5 * size_geo.xy - vec2(r));
+                float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+                float mask = clamp(0.5 - d, 0.0, 1.0);
+                if (mask <= 0.0)
+                    return vec4(0.0);
+                vec3 coords_tex = niri_geo_to_tex * vec3(uv, 1.0);
+                return texture2D(niri_tex, coords_tex.st) * (alpha * mask);
+            }
+        "
+    }
+}

@@ -1,0 +1,182 @@
+{
+  "action": {
+    "browse": "Explorar",
+    "cast": "Duplicar",
+    "clipboard": "Portapapeles",
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "pair": "Vincular",
+    "ping": "Ping",
+    "refresh": "Actualizar",
+    "ring": "Sonar",
+    "share": "Compartir",
+    "stop": "Detener",
+    "unpair": "Desvincular",
+    "usb": "Modo USB"
+  },
+  "error": {
+    "browse_failed": "No se pudo explorar el dispositivo",
+    "cast_failed": "No se pudo duplicar la pantalla",
+    "cli_failed": "El comando falló",
+    "conn_failed": "Falló la conexión inalámbrica",
+    "conn_hint": "No se pudo conectar al puerto de depuración. En la pantalla principal de «Depuración inalámbrica» del teléfono (no en la ventana de vinculación), mira el puerto en «Dirección IP y puerto», escríbelo en el campo del puerto de depuración y reinténtalo.",
+    "device_offline": "Dispositivo vinculado, pero sin conexión. Deja encendida la pantalla del teléfono, mira «Dirección IP y puerto» en «Depuración inalámbrica», escribe ese puerto en el campo del puerto de depuración y reinténtalo.",
+    "device_offline_hint": "El dispositivo no tiene conexión.",
+    "no_device": "Ningún dispositivo conectado",
+    "no_device_hint": "Conecta antes un dispositivo.",
+    "pair_failed": "No se pudo vincular",
+    "pick_failed": "No se pudo abrir el selector de archivos",
+    "pick_in_progress": "Ya hay un selector de archivos abierto",
+    "share_failed": "No se pudo compartir"
+  },
+  "media": {
+    "mute": "Silenciar",
+    "next": "Siguiente",
+    "pause": "Pausar",
+    "play": "Reproducir",
+    "previous": "Anterior",
+    "stop": "Detener",
+    "unmute": "Activar sonido"
+  },
+  "notify": {
+    "browse_failed": "No se pudo abrir el explorador",
+    "disconnected": "Desconectado: {name}",
+    "file_shared": "Enviando el archivo al dispositivo…",
+    "network_recovered": "Red recuperada; reintentando la conexión automática",
+    "opening_browser": "Abriendo el explorador de archivos…",
+    "pair_success": "Vinculado correctamente",
+    "retry_exhausted": "No se pudo conectar con {name} tras 3 intentos. Comprueba que el teléfono esté conectado a la red.",
+    "sms_sent": "SMS enviado",
+    "started": "Duplicación iniciada: {name}",
+    "stopped": "Duplicación detenida: {name}",
+    "uninstalled": "Complemento desinstalado. Cierra a mano las ventanas de scrcpy abiertas."
+  },
+  "panel": {
+    "adb_hint": "Dispositivo ADB: duplica la pantalla desde el panel de acciones.",
+    "available": "DISPONIBLES",
+    "bit_rate": "Tasa de bits",
+    "cancel": "Cancelar",
+    "cast_offline_hint": "adb no encuentra el dispositivo. Revisa el cable USB o la depuración inalámbrica y reinténtalo.",
+    "clear": "Borrar",
+    "close": "Cerrar",
+    "confirm": "Aceptar",
+    "contact_name": "Nombre del contacto",
+    "debug_port_placeholder": "Depuración",
+    "devices": "DISPOSITIVOS",
+    "devices_connected": "{connected} conectados",
+    "edit_name": "Editar el nombre del contacto",
+    "empty": "No hay dispositivos. Vincula uno en KDE Connect.",
+    "fav_add_tooltip": "Guardar este número como favorito",
+    "fav_empty": "Aún no hay números favoritos",
+    "max_fps": "FPS",
+    "max_size": "Resolución",
+    "no_matches": "Ningún contacto coincide",
+    "no_media": "Nada en reproducción",
+    "now_playing": "Reproduciendo",
+    "pair_add": "Vincular otro dispositivo inalámbrico",
+    "pair_addr_placeholder": "IP:puerto (p. ej. 192.168.1.3:39001)",
+    "pair_btn": "Vincular (ADB)",
+    "pair_code_placeholder": "Código de vinculación (6 cifras)",
+    "pair_first_hint": "En «Depuración inalámbrica» del teléfono, el puerto de depuración está en «Dirección IP y puerto». Si no lo encuentras, deja 5555: el complemento probará también ese puerto y el de vinculación. El puerto de vinculación y el código de 6 cifras están en «Vincular dispositivo con código».",
+    "pair_first_title": "Primera configuración inalámbrica",
+    "pair_hint": "El **puerto de vinculación** es de un solo uso: lo usa `adb pair` con el código de 6 cifras. El **puerto de depuración** sirve para las conexiones posteriores con `adb connect` y scrcpy. Tras vincular, conéctate con el de depuración.",
+    "pair_missing": "Escribe antes el puerto y el código de vinculación.",
+    "pair_port_placeholder": "Puerto de vinculación",
+    "params": "Ajustes de duplicación",
+    "params_hint": "Solo para el dispositivo seleccionado",
+    "phone_placeholder": "p. ej. 987654321",
+    "preset_custom": "Propio",
+    "preset_hd": "HD",
+    "preset_perf": "Medio",
+    "preset_save": "Ahorro",
+    "record": "Grabar",
+    "record_desc": "Graba la duplicación en un archivo",
+    "sms": "Enviar SMS",
+    "sms_dest": "Número de teléfono",
+    "sms_msg": "Mensaje",
+    "sms_send": "Enviar",
+    "start_cast": "Duplicar pantalla",
+    "turn_screen_off": "Apagar",
+    "turn_screen_off_desc": "Pantalla del teléfono apagada al duplicar"
+  },
+  "settings": {
+    "battery_display": {
+      "description": "Elige si la barra muestra el icono de batería, el porcentaje, ambos o ninguno.",
+      "hidden": "Oculta",
+      "icon": "Solo icono",
+      "icon_and_percent": "Icono y porcentaje",
+      "label": "Batería",
+      "percent": "Solo porcentaje"
+    },
+    "bit_rate": {
+      "description": "Tasa de bits del vídeo, en megabits por segundo.",
+      "label": "Tasa de bits (Mbps)"
+    },
+    "enable_charging_animation": {
+      "description": "Resalta el widget de la barra mientras el dispositivo se carga.",
+      "label": "Resaltar al cargar"
+    },
+    "enable_clipboard_action": {
+      "description": "Muestra un acceso rápido para enviar el portapapeles al dispositivo.",
+      "label": "Mostrar portapapeles"
+    },
+    "language": {
+      "description": "Idioma de los textos",
+      "en": "English",
+      "es": "Español",
+      "label": "Idioma",
+      "zh-hans": "简体中文"
+    },
+    "max_fps": {
+      "description": "Limita los fotogramas por segundo del vídeo.",
+      "label": "FPS máximos"
+    },
+    "max_size": {
+      "description": "Limita el lado largo del vídeo (en píxeles).",
+      "label": "Resolución máxima"
+    },
+    "migrated": {
+      "description": "Se editan en el panel: pulsa la imagen del dispositivo para cambiarla y su nombre para renombrarlo. Se guarda por dispositivo.",
+      "label": "Imagen y nombre del dispositivo"
+    },
+    "panel_placement": {
+      "attached": "Unido a la barra",
+      "description": "Cómo se abre el panel de detalles: unido a la barra o flotante.",
+      "floating": "Flotante (centro)",
+      "label": "Posición del panel",
+      "widget": "Bajo el widget (flotante)"
+    },
+    "poll_interval": {
+      "description": "Cada cuánto se buscan dispositivos.",
+      "label": "Intervalo de búsqueda (ms)"
+    },
+    "record": {
+      "description": "Graba la pantalla en un archivo.",
+      "label": "Grabar"
+    },
+    "record_max_files": {
+      "description": "Número máximo de grabaciones guardadas. Se borran las más antiguas.",
+      "label": "Máximo de grabaciones"
+    },
+    "show_device_name": {
+      "description": "Muestra en la barra el nombre o alias del dispositivo.",
+      "label": "Mostrar el nombre"
+    },
+    "state_update_interval": {
+      "description": "Segundos entre actualizaciones automáticas. Con 0 se desactivan.",
+      "label": "Intervalo de actualización"
+    },
+    "turn_screen_off": {
+      "description": "Apaga la pantalla del teléfono mientras se duplica.",
+      "label": "Apagar pantalla"
+    }
+  },
+  "status": {
+    "connected": "Conectado",
+    "disconnected": "Desconectado",
+    "mirroring": "Duplicando",
+    "no_backend": "KDE Connect no está activo",
+    "no_devices": "Sin dispositivos",
+    "offline": "Sin red"
+  }
+}

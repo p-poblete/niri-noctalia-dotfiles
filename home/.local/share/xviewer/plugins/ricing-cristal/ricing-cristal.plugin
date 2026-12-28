@@ -1,0 +1,6 @@
+[Plugin]
+Loader=python3
+Module=ricing_cristal
+IAge=2
+Name=Cristal (Ricing)
+Description=Añade la clase xviewer-window a la ventana para que gtk.css pueda darle el cristal.

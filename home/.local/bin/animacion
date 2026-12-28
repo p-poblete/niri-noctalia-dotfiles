@@ -1,0 +1,163 @@
+#!/usr/bin/python3
+"""Selecciona efectos locales de Nirimation, validando antes de aplicar."""
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path.home() / '.config/niri'
+ACTIVE = ROOT / 'nirimation.kdl'
+MAIN = ROOT / 'config.kdl'
+LIBRARY = Path.home() / '.local/share/nirimation/presets'
+STATE = Path.home() / '.local/state/nirimation'
+
+
+def node_end(text, start):
+    """Delimita un nodo KDL sin contar las llaves dentro de shaders o comentarios."""
+    pos = text.index('{', start)
+    depth = 0
+    while pos < len(text):
+        if text.startswith('//', pos):
+            end = text.find('\n', pos)
+            pos = len(text) if end < 0 else end
+            continue
+        if text.startswith('/*', pos):
+            end = text.find('*/', pos + 2)
+            if end < 0:
+                raise ValueError('Comentario KDL incompleto.')
+            pos = end + 2
+            continue
+        raw = re.match(r'r(#+)?"', text[pos:])
+        if raw:
+            delimiter = '"' + (raw.group(1) or '')
+            end = text.find(delimiter, pos + len(raw.group()))
+            if end < 0:
+                raise ValueError('Shader KDL incompleto.')
+            pos = end + len(delimiter)
+            continue
+        if text[pos] == '"':
+            pos += 1
+            while pos < len(text):
+                if text[pos] == '\\':
+                    pos += 2
+                elif text[pos] == '"':
+                    pos += 1
+                    break
+                else:
+                    pos += 1
+            continue
+        if text[pos] == '{':
+            depth += 1
+        elif text[pos] == '}':
+            depth -= 1
+            if depth == 0:
+                return pos + 1
+        pos += 1
+    raise ValueError('Nodo KDL incompleto.')
+
+
+def effects(text):
+    result = []
+    for match in re.finditer(r'(?m)^\s*(window-open|window-close)\s*\{', text):
+        start = match.start() + len(match.group()) - len(match.group().lstrip())
+        result.append((start, node_end(text, start)))
+    return result
+
+
+def merge(current, preset, name):
+    for start, end in reversed(effects(current)):
+        current = current[:start] + current[end:]
+    current = re.sub(r'(?m)^// animacion: .*\n', '', current)
+    blocks = '\n\n'.join(preset[a:b] for a, b in effects(preset))
+    outer = current.rfind('}')
+    if outer < 0:
+        raise ValueError('Falta el bloque animations actual.')
+    return '// animacion: ' + name + '\n' + current[:outer].rstrip() + '\n\n' + blocks + '\n}\n'
+
+
+def atomic_write(path, text):
+    mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
+    fd, name = tempfile.mkstemp(prefix='.' + path.name, dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            stream.write(text)
+        os.chmod(name, mode)
+        os.replace(name, path)
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+def validate(candidate):
+    config = MAIN.read_text()
+    include = 'include "nirimation.kdl"'
+    if config.count(include) != 1:
+        raise ValueError('No se encuentra un único include de nirimation.kdl.')
+    later = config[config.index(include) + len(include):]
+    if re.search(r'(?m)^\s*(include\s|animations\s*\{)', later):
+        raise ValueError('Nirimation debe cargarse al final de config.kdl para que el perfil no sustituya el efecto.')
+    with tempfile.TemporaryDirectory(prefix='.animacion-check-', dir=ROOT) as tmp:
+        directory = Path(tmp)
+        shader = directory / 'effect.kdl'
+        shader.write_text(candidate)
+        # Mantener el archivo principal en su directorio para resolver los otros includes.
+        fd, name = tempfile.mkstemp(prefix='.animacion-main-', suffix='.kdl', dir=ROOT)
+        try:
+            with os.fdopen(fd, 'w') as stream:
+                stream.write(config.replace(include, 'include "' + str(shader) + '"'))
+            check = subprocess.run([shutil.which('niri') or 'niri', 'validate', '-c', name],
+                                   capture_output=True, text=True)
+            if check.returncode:
+                raise ValueError(check.stderr or check.stdout or 'Niri rechazó el efecto.')
+        finally:
+            Path(name).unlink(missing_ok=True)
+
+
+def current_name(text):
+    match = re.search(r'(?m)^// animacion: (.+)$', text)
+    if match:
+        return match.group(1)
+    pop = LIBRARY / 'pop-drop.kdl'
+    if pop.exists() and text == pop.read_text():
+        return 'pop-drop'
+    return 'personalizada'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('nombre', nargs='?', default='listar')
+    parser.add_argument('--comprobar', action='store_true', help='Validar sin aplicar')
+    args = parser.parse_args()
+    names = sorted(p.stem for p in LIBRARY.glob('*.kdl'))
+    current = ACTIVE.read_text()
+    if args.nombre in ('listar', 'lista', 'estado'):
+        print('Actual: ' + current_name(current))
+        print('Disponibles: ' + ', '.join(names))
+        print('Uso: animacion NOMBRE · animacion anterior')
+        return
+    if args.nombre == 'anterior':
+        previous = STATE / 'anterior.kdl'
+        if not previous.exists():
+            raise ValueError('Todavía no hay un cambio anterior que restaurar.')
+        candidate = previous.read_text()
+    elif args.nombre in names:
+        candidate = merge(current, (LIBRARY / (args.nombre + '.kdl')).read_text(), args.nombre)
+    else:
+        raise ValueError('Animación desconocida. Consulta: animacion listar')
+    validate(candidate)
+    if args.comprobar:
+        print(args.nombre + ': configuración válida; sin aplicar.')
+        return
+    STATE.mkdir(parents=True, exist_ok=True)
+    atomic_write(STATE / 'anterior.kdl', current)
+    atomic_write(ACTIVE, candidate)
+    print('Aplicada: ' + current_name(candidate) + '. Abre y cierra una ventana para verla.')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        raise SystemExit(str(error))

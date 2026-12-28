@@ -1,0 +1,4 @@
+{
+  "settings.sonidos.label": "Sonidos",
+  "settings.sonidos.description": "Clics suaves del orbe y de los botones del reproductor. El sonido de entrada al tema se quita borrando la clave sound del perfil."
+}

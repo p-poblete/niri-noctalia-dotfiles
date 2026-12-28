@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Kando — Menú radial
+Comment=Aplicaciones y acciones del escritorio
+Exec=__HOME__/.local/bin/ricing-radial
+Icon=applications-system
+Terminal=false
+Categories=Utility;
+StartupWMClass=menu.kando.Kando
