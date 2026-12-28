@@ -27,8 +27,11 @@ acceso() {
   install -d "$gdm"
   install -m644 "$aqui/build/gdm.gresource" "$gdm/gnome-shell-theme.gresource"
   install -m644 "$aqui/gdm/96-ricing" /usr/share/gdm/dconf/96-ricing
-  # No pisa un cursor ya instalado en el sistema.
-  if [ -n "${CURSOR:-}" ] && [ ! -e /usr/share/icons/phinger-cursors-light ]; then
+  if [ -n "${CURSOR:-}" ]; then
+    # Guarda una sola vez el cursor que hubiera; volver.sh lo restaura.
+    if [ -d /usr/share/icons/phinger-cursors-light ] && [ ! -e "$resp/cursor" ]; then
+      cp -a /usr/share/icons/phinger-cursors-light "$resp/cursor"
+    fi
     cp -rLT --no-preserve=mode,ownership "$CURSOR" /usr/share/icons/phinger-cursors-light
   fi
   update-alternatives --install /usr/share/gnome-shell/gdm-theme.gresource gdm-theme.gresource \

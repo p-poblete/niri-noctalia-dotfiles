@@ -8,4 +8,4 @@ Neutros (#0e0e10, grises), válidos para cualquier tema. El bloqueo sí es por t
 2. `pkexec env CURSOR=$HOME/.local/share/icons/phinger-cursors-light "$PWD/instalar.sh" todo` (o `acceso` / `arranque`) y reiniciar.
 3. Volver atrás, también desde Ctrl+Alt+F3: `sudo ricing-arranque-volver`.
 
-Volver atrás restaura GDM, Plymouth y el initramfs; el cursor copiado en `/usr/share/icons/phinger-cursors-light` se queda.
+Volver atrás restaura GDM, Plymouth y el initramfs; si ya había un cursor en `/usr/share/icons/phinger-cursors-light`, también lo recupera; si no lo había, el copiado se queda.

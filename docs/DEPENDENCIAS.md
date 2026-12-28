@@ -7,14 +7,14 @@ Base verificada: Linux Mint 22.3 / Ubuntu noble, Python 3.12, Wayland. No es un 
 | Componente | Versión de origen | Instalación/referencia |
 | --- | --- | --- |
 | Niri | `26.04 (v26.04-31-g6f1a2c5f)` | https://github.com/niri-wm/niri — necesita blur/background-effect y noise/saturation compatibles |
-| Noctalia | `v5.3.0` | https://github.com/noctalia-dev/noctalia — binario nativo v5, no la edición legacy v4/Quickshell |
+| Noctalia | `v5.7.0`, modificada y sin publicar | https://github.com/noctalia-dev/noctalia — binario nativo v5, no la edición legacy v4/Quickshell |
 | Alacritty | `0.13.2` | Paquete `alacritty` |
 | Fuzzel | `1.9.2` | Paquete `fuzzel` |
 | Mint-Y | `mint-y-icons 1.9.1` | Base del generador Liquid Clear |
 | Fuentes | `fonts-ubuntu 0.869+git20240321` | Ubuntu Sans, Sans Mono y Ubuntu Mono |
 | GTK4 | `4.14.5` | GTK4 + GTK4 layer shell para el auxiliar Fuzzel |
 
-El checkout local de Noctalia al exportar era `1d17e1d1f543c97952d1260f571ba40699a27c1d`; la versión del ejecutable instalado es la referencia de funcionamiento. No se incluyen ejecutables compilados.
+La versión oficial 5.7.0 es la más cercana, pero parte del acabado de cristal depende de cambios propios que no están publicados. No se incluyen ejecutables compilados.
 
 Los atajos y scripts esperan el ejecutable Noctalia en `~/.local/bin/noctalia`. Al instalarlo, coloca allí el binario o un enlace a su ubicación real. El servicio base de Niri debe apuntar a la ubicación donde lo hayas instalado.
 

@@ -9,5 +9,9 @@ if [ -s /var/backups/ricing-arranque/plymouth ]; then
   update-alternatives --set default.plymouth "$(cat /var/backups/ricing-arranque/plymouth)"
 fi
 update-alternatives --remove default.plymouth /usr/share/plymouth/themes/ricing/ricing.plymouth
+if [ -d /var/backups/ricing-arranque/cursor ]; then
+  rm -rf /usr/share/icons/phinger-cursors-light
+  cp -a /var/backups/ricing-arranque/cursor /usr/share/icons/phinger-cursors-light
+fi
 update-initramfs -u
 echo "Hecho. Reinicia para verlo."
