@@ -13,7 +13,7 @@ Instala antes las [dependencias y versiones compatibles](DEPENDENCIAS.md). El in
 | `~/.config/niri/` | Configuración principal de Niri y perfil dconf |
 | `~/.config/niri-session/` | Alacritty, Fuzzel, GTK, Noctalia y systemd de la sesión |
 | `~/.config/systemd/user/` | Sincronizadores de tema y ajustes de `niri.service` |
-| `~/.local/bin/` | Catorce scripts del escritorio y los temas; `alacritty` tiene prioridad sobre el del sistema si `~/.local/bin` va antes en `PATH` |
+| `~/.local/bin/` | Quince scripts del escritorio y los temas; `alacritty` tiene prioridad sobre el del sistema si `~/.local/bin` va antes en `PATH` |
 | `~/.local/share/` | Generadores de iconos, tema de Brave y fondo de Fuzzel |
 | `~/.local/state/noctalia/settings.toml` | **Todos tus ajustes de Noctalia** |
 

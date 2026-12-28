@@ -67,6 +67,7 @@
   ".local/bin/niri-alacritty-theme-sync",
   ".local/bin/niri-gtk-theme-sync",
   ".local/bin/niri-session-environment",
+  ".local/bin/ricing-adaptar-fondo",
   ".local/bin/ricing-carpetas",
   ".local/bin/ricing-elegir-archivo",
   ".local/bin/ricing-fuzzel",

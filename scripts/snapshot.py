@@ -20,6 +20,8 @@ FILES = [
 
     # Carpetas del color de acento.
     '.local/bin/ricing-carpetas',
+    # Gancho de Noctalia al cambiar de fondo.
+    '.local/bin/ricing-adaptar-fondo',
     *[f'.config/systemd/user/ricing-carpetas.{s}' for s in ('path', 'service')],
     '.config/bash/ricing-drawing.bash',
 
