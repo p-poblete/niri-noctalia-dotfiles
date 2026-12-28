@@ -36,6 +36,7 @@ FILES = [
     '.config/niri/nirimation.kdl',
     '.local/bin/animacion',
     '.local/share/nirimation/presets/macos.kdl',
+    '.local/share/nirimation/presets/crt.kdl',
 
     '.config/micro/settings.json',
     '.config/bash/ricing-editor.bash',
@@ -67,6 +68,9 @@ FILES = [
     ".config/bash/ricing-prompt.bash",
     *[f'.local/share/ricing-profiles/templates/{name}' for name in ('gtk3.css', 'gtk4.css', 'alacritty.toml')],
     '.config/niri-session/noctalia/palettes/ricing-liquid-glass.json',
+    '.config/niri-session/noctalia/paletas-por-fondo.json',
+    '.config/niri-session/noctalia/palettes/ricing-oleo.json',
+    '.config/niri-session/noctalia/palettes/ricing-tahoe.json',
     '.local/share/ricing-profiles/carousel.py',
     *[f'.config/niri/{name}' for name in ('config.kdl', 'noctalia.kdl', 'ricing-windows.kdl', 'ricing-shadow.kdl', 'ricing-fuzzel.kdl', 'dconf-profile')],
     *[f'.local/bin/{name}' for name in ('alacritty', 'ricing-fuzzel', 'ricing-profiles', 'niri-session-environment', 'niri-gtk-theme-sync', 'niri-alacritty-theme-sync')],
