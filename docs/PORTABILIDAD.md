@@ -1,6 +1,6 @@
 # Qué adaptar en otra máquina
 
-- **Usuario y rutas:** el instalador sustituye `__HOME__` y `__USER__`. No presupone `/home/scoria`.
+- **Usuario y rutas:** el instalador sustituye `__HOME__` y `__USER__`. No presupone un usuario ni un directorio personal concretos.
 - **Configuración aislada:** Niri utiliza `~/.config/niri-session` como `XDG_CONFIG_HOME`, y el perfil dconf `~/.config/niri/dconf-profile`. Se incluyen las unidades/drop-ins de sincronización en las dos rutas de búsqueda de usuario. El servicio base de Niri y el archivo de sesión deben proceder de su instalación.
 - **Pantallas:** los widgets de escritorio y bloqueo mantienen la disposición manual actual y sus referencias de tamaño. Cambia los conectores `eDP-1` / `HDMI-A-1` con el editor. Los widgets que no coincidan con una pantalla no aparecerán.
 - **Dock:** el snapshot actual tiene fondo prácticamente opaco, sombra desactivada y magnificación 1.4. Se conservan los valores reales, aunque algunas notas antiguas registraban 0.90, sombra activa y magnificación 1.25. Inactivos: 0.88; iconos: 32 px.

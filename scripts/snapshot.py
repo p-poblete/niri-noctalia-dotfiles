@@ -24,7 +24,7 @@ FILES = [
 ]
 
 
-def clean_state(text):
+def clean_state(text, user):
     # Preserve GUI layouts verbatim, remove local identity, media paths and history.
     parsed = tomllib.loads(text)
     sensitive_keys = {'token', 'api_key', 'apikey', 'password', 'secret', 'client_secret',
@@ -53,12 +53,12 @@ def clean_state(text):
                 continue
         if header.startswith(('[location]', '[wallpaper', '[[wallpaper', '[[plugins.source]]')):
             continue
-        block = re.sub(r'^([ \t]*title = )"scoria"$', r'\1"__USER__"', block, flags=re.M)
+        block = re.sub(rf'^([ \t]*title = )"{re.escape(user)}"$', r'\1"__USER__"', block, flags=re.M)
         block = re.sub(r'^([ \t]*image_path = ).*$', r'\1""', block, flags=re.M)
         kept.append(block)
     result = ''.join(kept)
     # Third-party stickers are excluded, retained as disabled layout placeholders.
-    result = re.sub(r'(^[ \t]*type = "sticker"$)', r'\1\n    enabled = false', result, flags=re.M)
+    result = re.sub(r'(^[ \t]*type = "sticker"$)(\n[ \t]*enabled = \w+$)?', r'\1\n    enabled = false', result, flags=re.M)
     result += '''\n[wallpaper]
 directory = "__HOME__/Imágenes"
 transition = ["fade"]
@@ -115,7 +115,7 @@ def main():
     name = '.local/state/noctalia/settings.toml'
     target = payload / name
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(portable(clean_state((home / name).read_text()), home))
+    target.write_text(portable(clean_state((home / name).read_text(), home.name), home))
     manifest.append(name)
     # Keep the same source for future palette updates, without carrying obsolete templates.
     (payload / '.config/niri-session/noctalia/apply.sh').write_text('''#!/bin/sh
@@ -140,6 +140,8 @@ esac
     extras = REPO / 'extras/obsidian'
     vault = home / 'Documentos/Obsidian Vault/.obsidian'
     for name in ('appearance.json', 'snippets/noctalia.css', 'snippets/segundo-cerebro-colores.css'):
+        if not (vault / name).is_file():
+            continue  # Obsidian extras are optional on other machines.
         target = extras / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text((vault / name).read_text())
